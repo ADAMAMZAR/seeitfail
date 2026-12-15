@@ -27,6 +27,7 @@ GO = "go test"
 NODE = "node --test"
 GRADLE = "gradle"
 JEST = "jest"
+VITEST = "vitest"
 
 # Where Gradle writes its JUnit XML reports, below the folder it runs in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
@@ -42,6 +43,7 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     GO: lambda line: line.lstrip().startswith("--- FAIL:"),
     NODE: lambda line: line.lstrip().startswith(("not ok ", "✖ ")),
     JEST: lambda line: line.lstrip().startswith("● ") and "Test suite failed to run" not in line,
+    VITEST: lambda line: line.lstrip().startswith("FAIL ") and " > " in line,
 }
 
 # What a runner prints when the code did not compile, so that no test ran.
@@ -50,6 +52,9 @@ _COMPILE_ERROR = {
     GO: re.compile(r"\[(?:build|setup) failed\]"),
     PYTEST: re.compile(r"ERROR collecting "),
     JEST: re.compile(r"Test suite failed to run"),
+    VITEST: re.compile(
+        r"Transform failed with|Failed to parse source|\bSyntaxError:|Parse failure"
+    ),
 }
 
 
@@ -89,6 +94,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return GRADLE
     if "jest" in programs:
         return JEST
+    if "vitest" in programs:
+        return VITEST
     return ""
 
 

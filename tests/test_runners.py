@@ -25,6 +25,8 @@ from seeitfail import runners
         ("./gradlew test", runners.GRADLE),
         ("jest tests/refunds.test.js", runners.JEST),
         (["npx", "jest"], runners.JEST),
+        ("vitest run refunds.spec.mjs", runners.VITEST),
+        (["npx", "vitest", "run"], runners.VITEST),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -103,6 +105,12 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
         (runners.JEST, "  ● Test suite failed to run\n\n    SyntaxError: Unexpected token", True),
         (runners.JEST, "  ● refund \u203a needs approval", False),
+        (
+            runners.VITEST,
+            "FAIL  refunds.spec.mjs [ refunds.spec.mjs ]\nSyntaxError: Unexpected token",
+            True,
+        ),
+        (runners.VITEST, " FAIL  refunds.spec.mjs > refund > needs approval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -115,6 +123,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "pytest-test-failed",
         "jest-suite-failed",
         "jest-test-failed",
+        "vitest-syntax-error",
+        "vitest-test-failed",
         "unknown-runner",
     ],
 )
@@ -140,3 +150,16 @@ def test_jest_failure_lines_exclude_suite_load_errors():
         ]
     )
     assert runners.failing_tests(runners.JEST, output) == ["● refund \u203a needs approval"]
+
+
+def test_vitest_failure_lines_require_file_and_test_name():
+    output = "\n".join(
+        [
+            " FAIL  refunds.spec.mjs > refund > needs approval",
+            "AssertionError: expected false to be true",
+            " FAIL  broken.spec.mjs [ broken.spec.mjs ]",
+        ]
+    )
+    assert runners.failing_tests(runners.VITEST, output) == [
+        "FAIL  refunds.spec.mjs > refund > needs approval"
+    ]
