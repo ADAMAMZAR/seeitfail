@@ -27,6 +27,8 @@ from seeitfail import runners
         (["npx", "jest"], runners.JEST),
         ("vitest run refunds.spec.mjs", runners.VITEST),
         (["npx", "vitest", "run"], runners.VITEST),
+        ("cargo test refund_needs_approval", runners.CARGO),
+        (["cargo", "test"], runners.CARGO),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -111,6 +113,13 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
             True,
         ),
         (runners.VITEST, " FAIL  refunds.spec.mjs > refund > needs approval", False),
+        (
+            runners.CARGO,
+            "error[E0277]: cannot add `&str` to `u32`\n"
+            "error: could not compile `refunds` (lib test) due to 1 previous error",
+            True,
+        ),
+        (runners.CARGO, "test tests::refund_needs_approval ... FAILED", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -125,6 +134,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "jest-test-failed",
         "vitest-syntax-error",
         "vitest-test-failed",
+        "cargo-compile-error",
+        "cargo-test-failed",
         "unknown-runner",
     ],
 )
@@ -162,4 +173,18 @@ def test_vitest_failure_lines_require_file_and_test_name():
     )
     assert runners.failing_tests(runners.VITEST, output) == [
         "FAIL  refunds.spec.mjs > refund > needs approval"
+    ]
+
+
+def test_cargo_failure_lines_match_individual_failed_tests():
+    output = "\n".join(
+        [
+            "running 2 tests",
+            "test tests::passing_case ... ok",
+            "test tests::refund_needs_approval ... FAILED",
+            "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",
+        ]
+    )
+    assert runners.failing_tests(runners.CARGO, output) == [
+        "test tests::refund_needs_approval ... FAILED"
     ]

@@ -112,6 +112,22 @@
       "new": "    VITEST: re.compile(r\"$^ \"),",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[vitest-syntax-error]"]
+    },
+    {
+      "name": "a cargo summary line counts as a failing test",
+      "file": "src/seeitfail/runners.py",
+      "old": "    CARGO: lambda line: line.lstrip().startswith(\"test \") and line.rstrip().endswith(\" ... FAILED\"),",
+      "new": "    CARGO: lambda line: line.lstrip().startswith(\"test \") and \"FAILED\" in line,",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_cargo_failure_lines_match_individual_failed_tests"]
+    },
+    {
+      "name": "a cargo build failure is not recognised as a compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    CARGO: re.compile(r\"error: could not compile\"),",
+      "new": "    CARGO: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[cargo-compile-error]"]
     }
   ]
 }
