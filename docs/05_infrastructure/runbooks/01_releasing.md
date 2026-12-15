@@ -28,9 +28,9 @@ are never deleted or moved, because PATCH is counted from them.
    start a new empty **Unreleased** section. Move the action's pinned version
    in `README.md` and `docs/01_guide/04_continuous_integration.md` to it in the
    same change: `tests/test_docs.py` fails until they match.
-5. On GitHub, edit the new release and tick **Publish this Action to the
-   GitHub Marketplace**. Each release is listed only when ticked, so without
-   it the Marketplace keeps showing the previous version.
+5. Check that the [Marketplace listing](https://github.com/marketplace/actions/seeitfail)
+   shows the new version. Once the action is listed, GitHub lists each new
+   release by itself.
 
 If the PyPI upload fails, the tag already exists, so the next release takes
 the next number. Fix the cause, then edit the GitHub release to say that it
