@@ -30,9 +30,15 @@ JEST = "jest"
 VITEST = "vitest"
 CARGO = "cargo test"
 RSPEC = "rspec"
+MAVEN = "maven"
 
-# Where Gradle writes its JUnit XML reports, below the folder it runs in.
+# Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
+MAVEN_REPORTS = "**/target/surefire-reports/*.xml"
+DEFAULT_REPORTS: dict[str, str] = {
+    GRADLE: GRADLE_REPORTS,
+    MAVEN: MAVEN_REPORTS,
+}
 
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
@@ -61,6 +67,7 @@ _COMPILE_ERROR = {
     ),
     CARGO: re.compile(r"error: could not compile"),
     RSPEC: re.compile(r"An error occurred while loading"),
+    MAVEN: re.compile(r"COMPILATION ERROR"),
 }
 
 
@@ -106,6 +113,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return CARGO
     if "rspec" in programs:
         return RSPEC
+    if programs & {"mvn", "mvnw"}:
+        return MAVEN
     return ""
 
 

@@ -70,7 +70,7 @@ def judge(
         return Verdict(SKIP, name, outcome.problem)
     runner = runners.kind(mutation.cmd)
     compile_error = runners.compile_error(runner, outcome.output)
-    reports = mutation.junit or (runners.GRADLE_REPORTS if runner == runners.GRADLE else None)
+    reports = mutation.junit or runners.DEFAULT_REPORTS.get(runner)
     if reports:
         failures = runners.junit_failures(reports, root / mutation.cwd, started)
         if outcome.code != 0 and not compile_error:

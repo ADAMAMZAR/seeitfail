@@ -145,6 +145,18 @@ expect: rspec ./spec/refund_spec.rb:4 # refund needs approval
 - When a spec file fails to load (`An error occurred while loading`), seeitfail
   reports a compile error rather than a failing example.
 
+## Maven
+
+```text
+cmd: ./mvnw test -Dtest=RefundTest
+expect: needsApproval
+```
+
+- seeitfail automatically reads Surefire JUnit XML reports written under
+  `target/surefire-reports` during the run, so no `junit` pattern is needed.
+- When `COMPILATION ERROR` appears and no report is written, seeitfail reports
+  a compile error rather than a failing test.
+
 ## Anything else
 
 Any other command works too, such as `npm test` or a script of

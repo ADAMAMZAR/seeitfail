@@ -31,6 +31,9 @@ from seeitfail import runners
         (["cargo", "test"], runners.CARGO),
         ("rspec spec/refund_spec.rb", runners.RSPEC),
         (["bundle", "exec", "rspec", "spec/refund_spec.rb"], runners.RSPEC),
+        ("mvn test", runners.MAVEN),
+        (["./mvnw", "test"], runners.MAVEN),
+        (r".\mvnw.cmd test", runners.MAVEN),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -124,6 +127,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.CARGO, "test tests::refund_needs_approval ... FAILED", False),
         (runners.RSPEC, "An error occurred while loading ./spec/refund_spec.rb.", True),
         (runners.RSPEC, "rspec ./spec/refund_spec.rb:4 # refund needs approval", False),
+        (runners.MAVEN, "[ERROR] COMPILATION ERROR : \n[ERROR] /src/Refund.java:[4,1] ...", True),
+        (runners.MAVEN, "[ERROR] Failures: \n[ERROR]   RefundTest.needsApproval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -142,6 +147,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "cargo-test-failed",
         "rspec-load-error",
         "rspec-example-failed",
+        "maven-compile-error",
+        "maven-test-failed",
         "unknown-runner",
     ],
 )
