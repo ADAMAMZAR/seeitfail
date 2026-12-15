@@ -1,0 +1,167 @@
+{
+  "about": "The run after the restore: kept wherever something built could still hold the break.",
+  "mutations": [
+    {
+      "name": "the run after the restore is never left out",
+      "file": "src/seeitfail/run.py",
+      "old": "        if not runners.restore_run_needed(mutation.cmd):\n            continue",
+      "new": "        if False:\n            continue",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_run.py"
+      ],
+      "expect": [
+        "FAILED tests/test_run.py::test_a_runner_that_keeps_nothing_built_does_not_run_again_after_the_restore"
+      ]
+    },
+    {
+      "name": "a shell command is read as if it started its runner directly",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if isinstance(cmd, str) or runner not in _NOTHING_KEPT:\n        return True\n    found = [_program(word) for word in cmd]",
+      "new": "    if runner not in _NOTHING_KEPT:\n        return True\n    found = [_program(word) for word in (split_command(cmd) if isinstance(cmd, str) else cmd)]",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_run.py"
+      ],
+      "expect": [
+        "FAILED tests/test_run.py::test_a_shell_command_runs_again_after_the_restore_whatever_it_runs"
+      ]
+    },
+    {
+      "name": "RSpec counts as keeping nothing built",
+      "file": "src/seeitfail/runners.py",
+      "old": "_NOTHING_KEPT = frozenset({PYTEST, GO, NODE, JEST, VITEST})",
+      "new": "_NOTHING_KEPT = frozenset({PYTEST, GO, NODE, JEST, VITEST, RSPEC})",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_any_other_command_runs_again_after_the_restore[rspec]"
+      ]
+    },
+    {
+      "name": "pytest behind a launcher counts as started directly",
+      "file": "src/seeitfail/runners.py",
+      "old": "        return found[:1] not in ([\"pytest\"], [\"py.test\"])",
+      "new": "        return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_any_other_command_runs_again_after_the_restore[uv-run]"
+      ]
+    },
+    {
+      "name": "python -m pytest no longer counts as pytest started directly",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if _PYTHON.fullmatch(found[0]) and found[1:2] == [\"-m\"]:",
+      "new": "        if False:",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_a_runner_that_keeps_nothing_built_is_not_run_again_after_the_restore[python-m-pytest]"
+      ]
+    },
+    {
+      "name": "go run counts as go test",
+      "file": "src/seeitfail/runners.py",
+      "old": "        return found[:2] != [\"go\", \"test\"]",
+      "new": "        return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_any_other_command_runs_again_after_the_restore[go-run]"
+      ]
+    },
+    {
+      "name": "a script started by node counts as its test runner",
+      "file": "src/seeitfail/runners.py",
+      "old": "        return found[0] != \"node\" or not all(word.startswith(\"-\") for word in options)",
+      "new": "        return found[0] != \"node\"",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_any_other_command_runs_again_after_the_restore[node-script]"
+      ]
+    },
+    {
+      "name": "npx is not seen through",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if found[0] in _LAUNCHERS:",
+      "new": "    if False:",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_a_runner_that_keeps_nothing_built_is_not_run_again_after_the_restore[npx-jest]"
+      ]
+    },
+    {
+      "name": "a script run by npm counts as its runner started directly",
+      "file": "src/seeitfail/runners.py",
+      "old": "    return found[:1] != [runner]",
+      "new": "    return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_runners.py"
+      ],
+      "expect": [
+        "FAILED tests/test_runners.py::test_any_other_command_runs_again_after_the_restore[npm-run]"
+      ]
+    }
+  ]
+}

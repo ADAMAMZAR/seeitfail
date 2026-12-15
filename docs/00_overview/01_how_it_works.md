@@ -21,9 +21,14 @@ notice it. `seeitfail run` goes through them like this.
       left as it is, so that edit is not lost, and the run stops and says
       where the copy of the original is.
    5. The run is judged: CAUGHT, MISSED, WRONG REASON or SKIP.
-4. **Each command that ran a mutation runs once more**, on the restored code.
-   It must pass again. This rebuilds anything the command builds, and proves
-   the restore worked. If it fails, the run reports UNRESTORED.
+4. **Each command that could hold a build runs once more**, on the restored
+   code. It must pass again. This rebuilds anything the command builds, and
+   proves the restore worked. If it fails, the run reports UNRESTORED. A test
+   runner that keeps nothing built from your code, started directly, is left
+   out: `pytest`, `python -m pytest`, `go test`, `node --test`, and `jest` or
+   `vitest`, by name or through `npx`. Step 3.4 has already proved its files
+   are back. pytest's list of last failures, which `--lf` reads, then still
+   names the tests a break failed, until they next run.
 
 The [verdicts](../01_guide/02_verdicts.md) page explains each result.
 

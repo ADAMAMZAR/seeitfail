@@ -197,6 +197,35 @@ def test_a_command_failing_on_the_restored_code_fails_the_run(tmp_path, monkeypa
     assert cli.main(["run", str(path), "--root", str(root)]) == 1
 
 
+# Stands in for pytest: `python -m pytest` run in the folder imports this
+# file before the real one, and it counts its runs.
+COUNTING_PYTEST = (
+    "import pathlib, sys\n"
+    "runs = pathlib.Path('runs.txt')\n"
+    "runs.write_text(str(int(runs.read_text()) + 1 if runs.exists() else 1))\n"
+    "sys.exit(0 if 'limit = 3' in pathlib.Path('guard.txt').read_text() else 1)\n"
+)
+
+
+def test_a_runner_that_keeps_nothing_built_does_not_run_again_after_the_restore(tmp_path):
+    # pytest builds nothing that could hold the break, so the file reading
+    # back byte for byte proves the restore: a clean run and the broken one.
+    root = guarded(tmp_path)
+    (root / "pytest.py").write_text(COUNTING_PYTEST, encoding="utf-8")
+    [verdict] = run.run_spec(_spec(root, mutation(cmd=(sys.executable, "-m", "pytest"))))
+    assert verdict.kind == run.CAUGHT, verdict
+    assert (root / "runs.txt").read_text() == "2"
+
+
+def test_a_shell_command_runs_again_after_the_restore_whatever_it_runs(tmp_path):
+    # A shell command may build something on the way, so it runs a third time.
+    root = guarded(tmp_path)
+    (root / "pytest.py").write_text(COUNTING_PYTEST, encoding="utf-8")
+    [verdict] = run.run_spec(_spec(root, mutation(cmd=f'"{sys.executable}" -m pytest')))
+    assert verdict.kind == run.CAUGHT, verdict
+    assert (root / "runs.txt").read_text() == "3"
+
+
 def test_the_exit_status_is_a_pass_only_when_everything_was_caught(tmp_path):
     root = guarded(tmp_path)
     path = write_spec(

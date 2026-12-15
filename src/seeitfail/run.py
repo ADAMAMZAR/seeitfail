@@ -103,10 +103,11 @@ def run_spec(
 
     Each distinct command first runs once with nothing changed, and must
     pass: a command that already fails would make every mutation of it look
-    caught.  Afterwards each command that ran a mutation runs once more on
-    the restored code, which rebuilds anything it builds and proves the
-    restore; a failure there is reported UNRESTORED.  [report] receives each
-    line of progress as it happens.
+    caught.  Afterwards each command that ran a mutation, unless it is a
+    runner that keeps nothing it built (``runners.restore_run_needed``), runs
+    once more on the restored code, which rebuilds anything it builds and
+    proves the restore; a failure there is reported UNRESTORED.  [report]
+    receives each line of progress as it happens.
     """
     say = report or (lambda line: None)
     clean: dict[tuple[str, str | tuple[str, ...]], str] = {}
@@ -130,6 +131,8 @@ def run_spec(
         verdicts.append(verdict)
         say(str(verdict))
     for mutation in ran.values():
+        if not runners.restore_run_needed(mutation.cmd):
+            continue
         command = _shorten(mutation.command_text)
         outcome = process.run(mutation.cmd, spec.root / mutation.cwd, timeout=mutation.timeout)
         if outcome.code == 0:

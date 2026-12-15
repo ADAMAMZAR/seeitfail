@@ -73,7 +73,6 @@ Then run it:
 ```console
 $ seeitfail run
 CAUGHT a refund needs approval: FAILED tests/test_refunds.py::test_refund_needs_approval - Failed: DID NOT RA...
-restored: `pytest tests/test_refunds.py` passes again
 
 1 of 1 caught
 ```

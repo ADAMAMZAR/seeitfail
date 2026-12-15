@@ -71,6 +71,46 @@ _COMPILE_ERROR = {
 }
 
 
+# The runners that keep nothing built from the code between runs.  Started
+# directly, such a command is proved restored by the file reading back byte
+# for byte.  A launcher in front (uv run, npm run, make) may build on the
+# way, and RSpec's usual loader, bootsnap, caches compiled code by the
+# file's size and its time to the second, so those run again.
+_NOTHING_KEPT = frozenset({PYTEST, GO, NODE, JEST, VITEST})
+# Launchers that start a package's own program, never one of its scripts.
+_LAUNCHERS = frozenset({"npx", "pnpx", "bunx"})
+_PYTHON = re.compile(r"(?:python|pypy)[\d.]*|py")
+
+
+def restore_run_needed(cmd: str | Sequence[str]) -> bool:
+    """Whether [cmd] must run once more on the restored code to prove the restore.
+
+    Only a runner that keeps nothing built from the code, started directly,
+    is proved restored by the file reading back byte for byte: ``pytest`` or
+    ``python -m pytest``, ``go test``, ``node --test``, and ``jest`` or
+    ``vitest``, by name or through ``npx``.  Anything else, a shell command,
+    a launcher that may build first, a runner that builds or a command this
+    module does not know, may still hold a build of the broken code, so it
+    runs again.
+    """
+    runner = kind(cmd)
+    if isinstance(cmd, str) or runner not in _NOTHING_KEPT:
+        return True
+    found = [_program(word) for word in cmd]
+    if runner == PYTEST:
+        if _PYTHON.fullmatch(found[0]) and found[1:2] == ["-m"]:
+            found = found[2:]
+        return found[:1] not in (["pytest"], ["py.test"])
+    if runner == GO:
+        return found[:2] != ["go", "test"]
+    if runner == NODE:
+        options = found[1 : found.index("--test")]
+        return found[0] != "node" or not all(word.startswith("-") for word in options)
+    if found[0] in _LAUNCHERS:
+        found = found[1:]
+    return found[:1] != [runner]
+
+
 def words(cmd: str | Sequence[str]) -> list[str]:
     """A command's words, for reading it; for ``sh -c "..."``, the words of its script.
 

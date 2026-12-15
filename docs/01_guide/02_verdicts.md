@@ -5,7 +5,6 @@
 ```console
 CAUGHT a refund needs approval: FAILED tests/test_refunds.py::test_refund_needs_approval - Failed: DID NOT RA...
 MISSED a refund cannot exceed the payment
-restored: `pytest tests/test_refunds.py` passes again
 
 1 of 2 caught
 ```
@@ -62,11 +61,19 @@ A SKIP counts against the run: the exit status is 1.
 
 ## UNRESTORED
 
-After all the mutations, seeitfail runs each command once more, on the
-restored code. UNRESTORED means that run failed: something the command builds
-or caches still holds a mutated version, or the command fails for another
-reason. Look at the output after the restore, and clean the build if you need
-to.
+After all the mutations, each command runs once more on the restored code,
+unless nothing it builds could still hold the broken code. A line such as
+``restored: `make test` passes again`` reports that run passing. UNRESTORED
+means it failed: something the command builds or caches still holds a
+mutated version, or the command fails for another reason. Look at the output
+after the restore, and clean the build if you need to.
+
+The runners that keep nothing built from your code do not run again when
+they are started directly: `pytest`, `python -m pytest`, `go test`,
+`node --test`, and `jest` or `vitest`, by name or through `npx`. The file
+reading back byte for byte already proves the restore. A shell command, or a
+runner started through a launcher such as `uv run` or `npm run`, does run
+again, since it may build something on the way.
 
 ## Exit status
 

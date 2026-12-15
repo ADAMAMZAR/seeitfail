@@ -4,6 +4,12 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail run` no longer runs a command a last time after the restore
+  when nothing it builds could hold the broken code: `pytest`,
+  `python -m pytest`, `go test`, `node --test`, and `jest` or `vitest`, by
+  name or through `npx`. The file reading back byte for byte proves the
+  restore. A shell command, a runner started through a launcher such as
+  `uv run` or `npm run`, and every other runner still run again.
 - `seeitfail check` is about twice as fast on a large set of specs: each
   spec's path is worked out once rather than once per mutation, and each
   version of a pytest or Go test file is read once.

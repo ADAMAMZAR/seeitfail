@@ -43,6 +43,39 @@ def test_the_runner_a_command_runs(cmd, expected):
     assert runners.kind(cmd) == expected
 
 
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        pytest.param(("pytest", "-q", "tests/test_refunds.py"), id="pytest"),
+        pytest.param(("python3.12", "-m", "pytest", "tests"), id="python-m-pytest"),
+        pytest.param(("go", "test", "./billing", "-run", "^TestRefund$"), id="go-test"),
+        pytest.param(("node", "--experimental-strip-types", "--test", "test/"), id="node-test"),
+        pytest.param(("npx", "jest", "refunds"), id="npx-jest"),
+        pytest.param(("vitest", "run"), id="vitest"),
+    ],
+)
+def test_a_runner_that_keeps_nothing_built_is_not_run_again_after_the_restore(cmd):
+    assert not runners.restore_run_needed(cmd)
+
+
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        pytest.param("pytest -q tests/test_refunds.py", id="shell"),
+        pytest.param(("sh", "-c", "pytest -q"), id="sh-c"),
+        pytest.param(("uv", "run", "pytest"), id="uv-run"),
+        pytest.param(("npm", "run", "jest"), id="npm-run"),
+        pytest.param(("node", "build.js", "--test"), id="node-script"),
+        pytest.param(("go", "run", "./tools/check", "test"), id="go-run"),
+        pytest.param(("rspec", "spec/refund_spec.rb"), id="rspec"),
+        pytest.param(("cargo", "test"), id="cargo-test"),
+        pytest.param(("make", "test"), id="make"),
+    ],
+)
+def test_any_other_command_runs_again_after_the_restore(cmd):
+    assert runners.restore_run_needed(cmd)
+
+
 def test_words_keep_windows_backslashes_and_open_a_shell_script():
     assert runners.words(r".\gradlew.bat test") == [r".\gradlew.bat", "test"]
     assert runners.words('sh -c "cd app && go test ./..."') == [
