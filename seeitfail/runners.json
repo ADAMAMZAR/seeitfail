@@ -128,6 +128,22 @@
       "new": "    CARGO: re.compile(r\"$^ \"),",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
       "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[cargo-compile-error]"]
+    },
+    {
+      "name": "an RSpec command line without an example counts as failing",
+      "file": "src/seeitfail/runners.py",
+      "old": "    RSPEC: lambda line: line.lstrip().startswith(\"rspec \") and \" # \" in line,",
+      "new": "    RSPEC: lambda line: line.lstrip().startswith(\"rspec \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_rspec_failure_lines_match_failed_examples"]
+    },
+    {
+      "name": "an RSpec spec load failure is not recognised as a compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    RSPEC: re.compile(r\"An error occurred while loading\"),",
+      "new": "    RSPEC: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[rspec-load-error]"]
     }
   ]
 }

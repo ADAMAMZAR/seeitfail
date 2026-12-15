@@ -29,6 +29,8 @@ from seeitfail import runners
         (["npx", "vitest", "run"], runners.VITEST),
         ("cargo test refund_needs_approval", runners.CARGO),
         (["cargo", "test"], runners.CARGO),
+        ("rspec spec/refund_spec.rb", runners.RSPEC),
+        (["bundle", "exec", "rspec", "spec/refund_spec.rb"], runners.RSPEC),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -120,6 +122,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
             True,
         ),
         (runners.CARGO, "test tests::refund_needs_approval ... FAILED", False),
+        (runners.RSPEC, "An error occurred while loading ./spec/refund_spec.rb.", True),
+        (runners.RSPEC, "rspec ./spec/refund_spec.rb:4 # refund needs approval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -136,6 +140,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "vitest-test-failed",
         "cargo-compile-error",
         "cargo-test-failed",
+        "rspec-load-error",
+        "rspec-example-failed",
         "unknown-runner",
     ],
 )
@@ -187,4 +193,18 @@ def test_cargo_failure_lines_match_individual_failed_tests():
     )
     assert runners.failing_tests(runners.CARGO, output) == [
         "test tests::refund_needs_approval ... FAILED"
+    ]
+
+
+def test_rspec_failure_lines_match_failed_examples():
+    output = "\n".join(
+        [
+            "Failed examples:",
+            "",
+            "rspec ./spec/refund_spec.rb:4 # refund needs approval",
+            "rspec --seed 1234",
+        ]
+    )
+    assert runners.failing_tests(runners.RSPEC, output) == [
+        "rspec ./spec/refund_spec.rb:4 # refund needs approval"
     ]
