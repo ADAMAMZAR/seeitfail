@@ -3,7 +3,7 @@
 `seeitfail run` prints one line for each mutation, then a count:
 
 ```console
-CAUGHT a refund needs approval: FAILED tests/test_refunds.py::test_refund_needs_approval
+CAUGHT a refund needs approval: FAILED tests/test_refunds.py::test_refund_needs_approval - Failed: DID NOT RA...
 MISSED a refund cannot exceed the payment
 restored: `pytest tests/test_refunds.py` passes again
 
