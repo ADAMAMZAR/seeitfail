@@ -95,7 +95,7 @@ in JSON.
 
 Mutation testing tools generate hundreds of changes and give your suite a score. seeitfail does a
 narrower job: it proves the guards you care about are tested, and keeps that proof. The two work
-well together: [how to use both](docs/00_overview/02_compared_with_mutation_testing.md).
+well together: [how to use both](https://github.com/Marshal-GG/seeitfail/blob/main/docs/00_overview/02_compared_with_mutation_testing.md).
 
 ## Verdicts
 
@@ -134,7 +134,7 @@ change to the code has left a spec behind.
 ```
 
 `check` on every push takes seconds; `run` breaks the code and runs your tests. There is a
-pre-commit hook too: [continuous integration](docs/01_guide/04_continuous_integration.md).
+pre-commit hook too: [continuous integration](https://github.com/Marshal-GG/seeitfail/blob/main/docs/01_guide/04_continuous_integration.md).
 
 ## Test runners
 
@@ -149,11 +149,11 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 
 ## Documentation
 
-The [docs](docs/README.md) cover writing specs, each verdict, each test runner, running seeitfail in
-CI, and how it compares with mutation testing tools. The [examples](examples/README.md) folder has a
+The [docs](https://github.com/Marshal-GG/seeitfail/blob/main/docs/README.md) cover writing specs, each verdict, each test runner, running seeitfail in
+CI, and how it compares with mutation testing tools. The [examples](https://github.com/Marshal-GG/seeitfail/blob/main/examples/README.md) folder has a
 small working project for each test runner.
 
 ## Licence
 
-[Apache-2.0](LICENSE). Copies must keep the [NOTICE](NOTICE) file, and the licence gives no right
+[Apache-2.0](https://github.com/Marshal-GG/seeitfail/blob/main/LICENSE). Copies must keep the [NOTICE](https://github.com/Marshal-GG/seeitfail/blob/main/NOTICE) file, and the licence gives no right
 to the name seeitfail.
