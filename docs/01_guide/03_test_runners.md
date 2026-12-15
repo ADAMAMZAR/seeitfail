@@ -105,8 +105,8 @@ expect: ● refund › needs approval
 ```
 
 - Jest prints `● <suite> › <test>` for each failing test.
-- When a test file fails to load (`● Test suite failed to run`), seeitfail
-  reports a compile error rather than a failing test.
+- A test file that fails to load (`● Test suite failed to run`) is reported
+  as a compile error, not a failing test.
 
 ## Vitest
 
@@ -115,12 +115,10 @@ cmd: npx vitest run refunds.spec.mjs
 expect: FAIL  refunds.spec.mjs > refund > needs approval
 ```
 
-- Vitest prints `FAIL  <file> > <test>` naming both the file and test for each
-  failing test.
-- When a test file cannot be parsed or loaded (`SyntaxError:`,
-  `Transform failed with`, `Parse failure`), seeitfail reports a compile error
-  rather than a failing test.
-
+- Vitest prints `FAIL  <file> > <test>` for each failing test, naming both.
+- A test file that cannot be parsed or loaded (`SyntaxError:`,
+  `Transform failed with`, `Parse failure`) is reported as a compile error, not
+  a failing test.
 
 ## cargo test
 
@@ -130,8 +128,8 @@ expect: test tests::refund_needs_approval ... FAILED
 ```
 
 - `cargo test` prints `test <path> ... FAILED` for each failing test.
-- When the crate fails to compile (`error: could not compile`), seeitfail
-  reports a compile error rather than a failing test.
+- A crate that does not compile (`error: could not compile`) is reported as a
+  compile error, not a failing test.
 
 ## RSpec
 
@@ -142,8 +140,8 @@ expect: rspec ./spec/refund_spec.rb:4 # refund needs approval
 
 - RSpec prints `rspec ./<file>:<line> # <description>` under `Failed examples:`
   for each failing example.
-- When a spec file fails to load (`An error occurred while loading`), seeitfail
-  reports a compile error rather than a failing example.
+- A spec file that fails to load (`An error occurred while loading`) is
+  reported as a compile error, not a failing example.
 
 ## Maven
 
@@ -152,10 +150,11 @@ cmd: ./mvnw test -Dtest=RefundTest
 expect: needsApproval
 ```
 
-- seeitfail automatically reads Surefire JUnit XML reports written under
-  `target/surefire-reports` during the run, so no `junit` pattern is needed.
-- When `COMPILATION ERROR` appears and no report is written, seeitfail reports
-  a compile error rather than a failing test.
+- seeitfail reads the failing tests from the JUnit XML reports that Surefire
+  writes below `target/surefire-reports`, as it does for Gradle, so no `junit`
+  pattern is needed. Only reports written during the run count.
+- A failed compile (`COMPILATION ERROR`) is reported as a compile error, not a
+  failing test.
 
 ## Anything else
 

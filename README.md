@@ -38,8 +38,8 @@ Python 3.11 or newer, nothing else to install, and your tests can be in any lang
 - **The right test, for the right reason.** You name the test that must fail and the failure it
   must show. Any other failure reads WRONG REASON, never a pass.
 - **Your code comes back exactly.** Byte for byte, even if you stop a run halfway.
-- **Any language, any test runner.** pytest, Go, Node, Flutter, Dart and Gradle name the test that
-  caught the break. Any other command works by its exit code.
+- **Any language, any test runner.** pytest, Jest, Vitest, Node, Go, cargo, RSpec, Flutter, Dart,
+  Gradle and Maven name the test that caught the break. Any other command works by its exit code.
 - **Seconds, not hours.** Only the tests you name run: the clip above judges three breaks in under
   three seconds.
 - **Made for tests written by AI.** An agent can write a test that passes without testing anything.
@@ -142,10 +142,13 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 `check` makes sure the tests a spec expects still exist:
 
 - pytest
-- flutter test and dart test
-- go test
+- Jest and Vitest
 - node --test
-- Gradle, and anything else that writes JUnit XML reports
+- go test
+- cargo test
+- RSpec
+- flutter test and dart test
+- Gradle and Maven, and anything else that writes JUnit XML reports
 
 ## Documentation
 

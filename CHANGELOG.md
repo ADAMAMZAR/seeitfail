@@ -4,6 +4,12 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- Five more test runners: Jest, Vitest, cargo test, RSpec and Maven.  A
+  CAUGHT names the test that caught the break, and a file that fails to load
+  or compile is reported as a compile error, not a failing test.  Maven's
+  Surefire reports are read without a `junit` pattern, as Gradle's are
+  (#6 to #10).
+
 ## 2026.12.1 (2026-12-15)
 
 - Verdicts in colour in a terminal: CAUGHT green, MISSED and UNRESTORED red,
