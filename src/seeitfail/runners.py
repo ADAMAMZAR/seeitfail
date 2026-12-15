@@ -26,9 +26,15 @@ PYTEST = "pytest"
 GO = "go test"
 NODE = "node --test"
 GRADLE = "gradle"
+MAVEN = "maven"
 
-# Where Gradle writes its JUnit XML reports, below the folder it runs in.
+# Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
+MAVEN_REPORTS = "**/target/surefire-reports/*.xml"
+DEFAULT_REPORTS: dict[str, str] = {
+    GRADLE: GRADLE_REPORTS,
+    MAVEN: MAVEN_REPORTS,
+}
 
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
@@ -47,6 +53,7 @@ _COMPILE_ERROR = {
     GRADLE: re.compile(r"> Task \S*:compile\S* FAILED|Execution failed for task '\S*:compile\S*'"),
     GO: re.compile(r"\[(?:build|setup) failed\]"),
     PYTEST: re.compile(r"ERROR collecting "),
+    MAVEN: re.compile(r"COMPILATION ERROR"),
 }
 
 
@@ -84,6 +91,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return NODE
     if programs & {"gradlew", "gradle"}:
         return GRADLE
+    if programs & {"mvn", "mvnw"}:
+        return MAVEN
     return ""
 
 

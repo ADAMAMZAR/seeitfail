@@ -23,6 +23,9 @@ from seeitfail import runners
         ("node --test test/x.test.mjs", runners.NODE),
         (r".\gradlew.bat testDebugUnitTest", runners.GRADLE),
         ("./gradlew test", runners.GRADLE),
+        ("mvn test", runners.MAVEN),
+        (["./mvnw", "test"], runners.MAVEN),
+        (r".\mvnw.cmd test", runners.MAVEN),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -99,6 +102,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.GO, "--- FAIL: TestX (0.00s)", False),
         (runners.PYTEST, "_____ ERROR collecting tests/test_x.py _____", True),
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
+        (runners.MAVEN, "[ERROR] COMPILATION ERROR : \n[ERROR] /src/Refund.java:[4,1] ...", True),
+        (runners.MAVEN, "[ERROR] Failures: \n[ERROR]   RefundTest.needsApproval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -109,6 +114,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "go-test-failed",
         "pytest-collection-error",
         "pytest-test-failed",
+        "maven-compile-error",
+        "maven-test-failed",
         "unknown-runner",
     ],
 )

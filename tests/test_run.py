@@ -237,6 +237,22 @@ def test_junit_reports_from_an_earlier_run_do_not_count(tmp_path):
     assert verdict.kind == run.SKIP and "no JUnit report" in verdict.detail, verdict
 
 
+def test_maven_reads_surefire_reports_without_a_junit_pattern(tmp_path):
+    root = guarded(tmp_path)
+    out_dir = root / "target" / "surefire-reports"
+    out_dir.mkdir(parents=True)
+    report = out_dir / "TEST-RefundTest.xml"
+    report.write_text(
+        '<testsuite><testcase classname="RefundTest" name="needsApproval">'
+        "<failure/></testcase></testsuite>"
+    )
+    outcome = run.process.Outcome(code=1, output="[ERROR] Tests run: 1, Failures: 1", seconds=0.1)
+    verdict = run.judge(
+        mutation(cmd="mvn test -Dtest=RefundTest"), root, outcome, started=time.time() - 5
+    )
+    assert verdict.kind == run.CAUGHT and verdict.detail == "needsApproval", verdict
+
+
 def _spec(root: pathlib.Path, *mutations):
     from seeitfail.spec import Spec
 

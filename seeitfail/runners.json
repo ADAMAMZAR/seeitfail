@@ -80,6 +80,22 @@
       "new": "            if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
       "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
+    },
+    {
+      "name": "Maven Surefire reports are not read without a junit pattern",
+      "file": "src/seeitfail/runners.py",
+      "old": "    MAVEN: MAVEN_REPORTS,\n}",
+      "new": "}",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_maven_reads_surefire_reports_without_a_junit_pattern"]
+    },
+    {
+      "name": "a Maven compilation error is not recognised as a compile error",
+      "file": "src/seeitfail/runners.py",
+      "old": "    MAVEN: re.compile(r\"COMPILATION ERROR\"),",
+      "new": "    MAVEN: re.compile(r\"$^ \"),",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[maven-compile-error]"]
     }
   ]
 }
