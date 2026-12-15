@@ -25,7 +25,12 @@ are never deleted or moved, because PATCH is counted from them.
       and notes generated from the merged changes;
    4. uploads the files to PyPI.
 4. In `CHANGELOG.md`, rename **Unreleased** to the new version and date, and
-   start a new empty **Unreleased** section.
+   start a new empty **Unreleased** section. Move the action's pinned version
+   in `README.md` and `docs/01_guide/04_continuous_integration.md` to it in the
+   same change: `tests/test_docs.py` fails until they match.
+5. On GitHub, edit the new release and tick **Publish this Action to the
+   GitHub Marketplace**. Each release is listed only when ticked, so without
+   it the Marketplace keeps showing the previous version.
 
 If the PyPI upload fails, the tag already exists, so the next release takes
 the next number. Fix the cause, then edit the GitHub release to say that it

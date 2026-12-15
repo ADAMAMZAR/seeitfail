@@ -1,0 +1,77 @@
+{
+  "about": "The docs keep up with the code: every runner listed, and the action pinned to the release.",
+  "mutations": [
+    {
+      "name": "a runner left out of the README",
+      "file": "README.md",
+      "old": "- cargo test\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_docs.py"
+      ],
+      "expect": [
+        "FAILED tests/test_docs.py::test_the_readme_lists_every_runner"
+      ]
+    },
+    {
+      "name": "a runner without a section in the guide",
+      "file": "docs/01_guide/03_test_runners.md",
+      "old": "## RSpec\n",
+      "new": "## Ruby\n",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_docs.py"
+      ],
+      "expect": [
+        "FAILED tests/test_docs.py::test_the_guide_has_a_section_for_every_runner"
+      ]
+    },
+    {
+      "name": "the action pinned to an old release",
+      "file": "README.md",
+      "old": "- uses: Marshal-GG/seeitfail@v2026.12.2",
+      "new": "- uses: Marshal-GG/seeitfail@v2026.12.0",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_docs.py"
+      ],
+      "expect": [
+        "FAILED tests/test_docs.py::test_the_action_is_pinned_to_the_latest_release"
+      ]
+    },
+    {
+      "name": "a runner with no name for the docs",
+      "file": "tests/test_docs.py",
+      "old": "    runners.MAVEN: \"Maven\",\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_docs.py"
+      ],
+      "expect": [
+        "FAILED tests/test_docs.py::test_every_runner_has_a_name_for_the_docs"
+      ]
+    }
+  ]
+}
