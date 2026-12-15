@@ -40,7 +40,7 @@ Python 3.11 or newer, nothing else to install, and your tests can be in any lang
 - **Your code comes back exactly.** Byte for byte, even if you stop a run halfway.
 - **Any language, any test runner.** pytest, Jest, Vitest, Node, Go, cargo, RSpec, Flutter, Dart,
   Gradle and Maven name the test that caught the break. Any other command works by its exit code.
-- **Seconds, not hours.** Only the tests you name run: the clip above judges three breaks in under
+- **Seconds, not hours.** Only the tests you name run: the clip above judges three breaks in about
   three seconds.
 - **Made for tests written by AI.** An agent can write a test that passes without testing anything.
   Make it prove the test fails when the fix is undone.
