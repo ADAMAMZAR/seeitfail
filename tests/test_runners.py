@@ -23,6 +23,8 @@ from seeitfail import runners
         ("node --test test/x.test.mjs", runners.NODE),
         (r".\gradlew.bat testDebugUnitTest", runners.GRADLE),
         ("./gradlew test", runners.GRADLE),
+        ("cargo test refund_needs_approval", runners.CARGO),
+        (["cargo", "test"], runners.CARGO),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -99,6 +101,13 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.GO, "--- FAIL: TestX (0.00s)", False),
         (runners.PYTEST, "_____ ERROR collecting tests/test_x.py _____", True),
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
+        (
+            runners.CARGO,
+            "error[E0277]: cannot add `&str` to `u32`\n"
+            "error: could not compile `refunds` (lib test) due to 1 previous error",
+            True,
+        ),
+        (runners.CARGO, "test tests::refund_needs_approval ... FAILED", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -109,6 +118,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "go-test-failed",
         "pytest-collection-error",
         "pytest-test-failed",
+        "cargo-compile-error",
+        "cargo-test-failed",
         "unknown-runner",
     ],
 )
@@ -122,3 +133,17 @@ def test_expected_texts_and_failure_markers():
     assert runners.missing_expectations(["not ok", "the limit"], output) == []
     assert runners.missing_expectations(["not ok", "passes"], output) == ["passes"]
     assert runners.missing_expectations(["absent"], output) == ["absent"]
+
+
+def test_cargo_failure_lines_match_individual_failed_tests():
+    output = "\n".join(
+        [
+            "running 2 tests",
+            "test tests::passing_case ... ok",
+            "test tests::refund_needs_approval ... FAILED",
+            "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",
+        ]
+    )
+    assert runners.failing_tests(runners.CARGO, output) == [
+        "test tests::refund_needs_approval ... FAILED"
+    ]

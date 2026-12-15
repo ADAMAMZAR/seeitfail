@@ -97,9 +97,20 @@ expect: RefundTest > needsApproval
   where its reports go, such as `junit: reports/*.xml` for
   `pytest --junitxml=reports/junit.xml`.
 
+## cargo test
+
+```text
+cmd: cargo test refund_needs_approval
+expect: test tests::refund_needs_approval ... FAILED
+```
+
+- `cargo test` prints `test <path> ... FAILED` for each failing test.
+- When the crate fails to compile (`error: could not compile`), seeitfail
+  reports a compile error rather than a failing test.
+
 ## Anything else
 
-Any other command works too, such as `npm test`, `cargo test` or a script of
+Any other command works too, such as `npm test` or a script of
 your own. Without knowledge of its output, seeitfail relies on `expect`: give
 it a text that only the right failure prints.
 
