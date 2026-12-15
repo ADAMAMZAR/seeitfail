@@ -23,6 +23,8 @@ from seeitfail import runners
         ("node --test test/x.test.mjs", runners.NODE),
         (r".\gradlew.bat testDebugUnitTest", runners.GRADLE),
         ("./gradlew test", runners.GRADLE),
+        ("vitest run refunds.spec.mjs", runners.VITEST),
+        (["npx", "vitest", "run"], runners.VITEST),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -99,6 +101,12 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.GO, "--- FAIL: TestX (0.00s)", False),
         (runners.PYTEST, "_____ ERROR collecting tests/test_x.py _____", True),
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
+        (
+            runners.VITEST,
+            "FAIL  refunds.spec.mjs [ refunds.spec.mjs ]\nSyntaxError: Unexpected token",
+            True,
+        ),
+        (runners.VITEST, " FAIL  refunds.spec.mjs > refund > needs approval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -109,6 +117,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "go-test-failed",
         "pytest-collection-error",
         "pytest-test-failed",
+        "vitest-syntax-error",
+        "vitest-test-failed",
         "unknown-runner",
     ],
 )
@@ -122,3 +132,16 @@ def test_expected_texts_and_failure_markers():
     assert runners.missing_expectations(["not ok", "the limit"], output) == []
     assert runners.missing_expectations(["not ok", "passes"], output) == ["passes"]
     assert runners.missing_expectations(["absent"], output) == ["absent"]
+
+
+def test_vitest_failure_lines_require_file_and_test_name():
+    output = "\n".join(
+        [
+            " FAIL  refunds.spec.mjs > refund > needs approval",
+            "AssertionError: expected false to be true",
+            " FAIL  broken.spec.mjs [ broken.spec.mjs ]",
+        ]
+    )
+    assert runners.failing_tests(runners.VITEST, output) == [
+        "FAIL  refunds.spec.mjs > refund > needs approval"
+    ]
