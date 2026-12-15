@@ -45,6 +45,29 @@ def test_the_file_is_put_back_when_the_run_raises(tmp_path, temp_folder):
     assert path.read_bytes() == b"original"
 
 
+def test_a_file_something_else_saved_during_the_run_is_left_as_it_is(tmp_path, temp_folder):
+    path = tmp_path / "f.txt"
+    path.write_bytes(b"original")
+    with (
+        pytest.raises(edit.RestoreError, match="something else changed it"),
+        edit.applied(path, b"original", b"changed"),
+    ):
+        path.write_bytes(b"an editor's save")
+    assert path.read_bytes() == b"an editor's save"
+    copies = list(temp_folder.glob("seeitfail-*"))
+    assert len(copies) == 1
+    assert copies[0].read_bytes() == b"original"
+
+
+def test_a_file_already_back_as_it_was_is_left_alone(tmp_path, temp_folder):
+    path = tmp_path / "f.txt"
+    path.write_bytes(b"original")
+    with edit.applied(path, b"original", b"changed"):
+        path.write_bytes(b"original")
+    assert path.read_bytes() == b"original"
+    assert list(temp_folder.glob("seeitfail-*")) == []
+
+
 def test_the_copy_is_removed_once_the_file_is_back(tmp_path, temp_folder):
     path = tmp_path / "f.txt"
     path.write_bytes(b"original")

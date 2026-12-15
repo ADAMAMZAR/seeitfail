@@ -6,24 +6,90 @@
       "file": "src/seeitfail/edit.py",
       "old": "    if count > 1:",
       "new": "    if count > 99:",
-      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
-      "expect": ["FAILED tests/test_edit.py::test_old_text_found_twice_or_nowhere_is_refused"]
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_edit.py"
+      ],
+      "expect": [
+        "FAILED tests/test_edit.py::test_old_text_found_twice_or_nowhere_is_refused"
+      ]
     },
     {
       "name": "a file with CRLF line breaks gets LF ones",
       "file": "src/seeitfail/edit.py",
       "old": "    newline = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
       "new": "    newline = \"\\n\"",
-      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
-      "expect": ["FAILED tests/test_edit.py::test_the_old_text_is_replaced_once_in_the_files_own_line_breaks"]
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_edit.py"
+      ],
+      "expect": [
+        "FAILED tests/test_edit.py::test_the_old_text_is_replaced_once_in_the_files_own_line_breaks"
+      ]
     },
     {
       "name": "the file is never put back",
       "file": "src/seeitfail/edit.py",
       "old": "            path.write_bytes(original)",
       "new": "            path.write_bytes(path.read_bytes())",
-      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
-      "expect": ["FAILED tests/test_edit.py::test_the_file_is_put_back_when_the_run_raises"]
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_edit.py"
+      ],
+      "expect": [
+        "FAILED tests/test_edit.py::test_the_file_is_put_back_when_the_run_raises"
+      ]
+    },
+    {
+      "name": "a file something else saved during the run is written over",
+      "file": "src/seeitfail/edit.py",
+      "old": "        if now == changed:\n            path.write_bytes(original)\n        elif now != original:\n            return \"something else changed it during the run, so it was left as it is\"",
+      "new": "        if now != original:\n            path.write_bytes(original)",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_edit.py"
+      ],
+      "expect": [
+        "FAILED tests/test_edit.py::test_a_file_something_else_saved_during_the_run_is_left_as_it_is"
+      ]
+    },
+    {
+      "name": "a file already back as it was is reported as changed",
+      "file": "src/seeitfail/edit.py",
+      "old": "        elif now != original:",
+      "new": "        else:",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_edit.py"
+      ],
+      "expect": [
+        "FAILED tests/test_edit.py::test_a_file_already_back_as_it_was_is_left_alone"
+      ]
     }
   ]
 }

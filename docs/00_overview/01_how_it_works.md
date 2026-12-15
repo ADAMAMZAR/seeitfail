@@ -16,7 +16,10 @@ notice it. `seeitfail run` goes through them like this.
    2. A copy of the file goes to your temp folder.
    3. The change is written, and the command runs.
    4. The file is put back and read again, to check that every byte matches.
-      The copy is deleted only then.
+      The copy is deleted only then. If something else saved the file while
+      the command ran (an editor, a formatter, another program), the file is
+      left as it is, so that edit is not lost, and the run stops and says
+      where the copy of the original is.
    5. The run is judged: CAUGHT, MISSED, WRONG REASON or SKIP.
 4. **Each command that ran a mutation runs once more**, on the restored code.
    It must pass again. This rebuilds anything the command builds, and proves

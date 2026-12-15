@@ -2,6 +2,11 @@
 
 Ideas for what comes next, roughly in order. None of them is promised.
 
+- **Specs from a fix.** `seeitfail from-commit <sha>` would turn a bug fix into
+  a spec: the break is the fix undone, and the expected failure is the new
+  test's. Writing a spec would then cost next to nothing.
+- **Re-anchoring.** When `check` finds a stale spec, show where its old text
+  moved and offer the updated spec, so fixing it is cheaper than deleting it.
 - **More test runners.** Jest, Vitest, cargo test, RSpec and Maven came in
   2026.12.2. PHPUnit, dotnet test and swift test are open issues, and so is a
   check, for the new runners, that the tests a spec expects still exist.

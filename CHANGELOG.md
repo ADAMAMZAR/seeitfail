@@ -4,6 +4,11 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- A file that something else saves while its mutation runs (an editor, a
+  formatter, another program) is no longer written over when seeitfail puts
+  the original back: it is left as it is, the original stays in the temp
+  folder, and the run stops with an error that says where.
+
 ## 2026.12.2 (2026-12-15)
 
 - Five more test runners: Jest, Vitest, cargo test, RSpec and Maven.  A

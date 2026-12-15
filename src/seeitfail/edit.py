@@ -53,7 +53,7 @@ def applied(path: pathlib.Path, original: bytes, changed: bytes) -> Iterator[Non
         path.write_bytes(changed)
         yield
     finally:
-        problem = _restore(path, original)
+        problem = _restore(path, original, changed)
         if problem:
             raise RestoreError(
                 f"{path} could not be put back ({problem}); its original content is in {backup}"
@@ -61,11 +61,20 @@ def applied(path: pathlib.Path, original: bytes, changed: bytes) -> Iterator[Non
         backup.unlink()
 
 
-def _restore(path: pathlib.Path, original: bytes) -> str:
-    """Put [original] back in [path]: an empty string, or what went wrong."""
+def _restore(path: pathlib.Path, original: bytes, changed: bytes) -> str:
+    """Put [original] back in [path]: an empty string, or what went wrong.
+
+    Only a file that still holds [changed] is written.  One that holds
+    something else was saved during the run by an editor, a formatter or
+    another program, and writing [original] over it would lose that edit, so
+    it is left as it is.
+    """
     try:
-        if path.read_bytes() != original:
+        now = path.read_bytes()
+        if now == changed:
             path.write_bytes(original)
+        elif now != original:
+            return "something else changed it during the run, so it was left as it is"
         if path.read_bytes() != original:
             return "it reads back different"
     except OSError as exc:
