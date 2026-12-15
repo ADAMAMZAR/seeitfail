@@ -134,5 +134,12 @@ spec works on files with LF or CRLF line breaks.
   appears only once. Shorter text breaks less often when nearby code changes.
 - **Run only the tests that matter.** The command runs once per mutation, so
   a single test file is much faster than a whole suite.
+- **Let Go's test cache answer the clean run.** Name the package
+  (`go test ./billing -run ^TestRefund$`) and leave out `-count=1`, unless a
+  test reads something the cache cannot see: a database, a network service,
+  or a file read by a program the test starts. The broken run still runs
+  every time, since the break changes what the test is built from or reads,
+  but the clean run is answered from the cache when nothing has changed since
+  it last passed.
 - **Treat MISSED as a finding.** Either the test does not reach the guard, or
   the change was too weak to matter. Work out which before moving on.

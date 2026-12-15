@@ -2,7 +2,7 @@ about: Refunds: who may make one, and how much.
 
 === a refund needs approval
 file: refunds.go
-cmd: go test -count=1 -run ^TestRefundNeedsApproval$ .
+cmd: go test -run ^TestRefundNeedsApproval$ .
 expect: --- FAIL: TestRefundNeedsApproval
 --- old
 if !approved {
@@ -12,7 +12,7 @@ if !approved && false {
 
 === a refund cannot exceed the payment
 file: refunds.go
-cmd: go test -count=1 -run ^TestRefundCappedAtPayment$ .
+cmd: go test -run ^TestRefundCappedAtPayment$ .
 expect: --- FAIL: TestRefundCappedAtPayment
 --- old
 if amount > paid {

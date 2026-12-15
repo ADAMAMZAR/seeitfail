@@ -10,6 +10,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
   name or through `npx`. The file reading back byte for byte proves the
   restore. A shell command, a runner started through a launcher such as
   `uv run` or `npm run`, and every other runner still run again.
+- Writing specs: how to let Go's test cache answer the clean run. Name the
+  package and leave out `-count=1`, as the Go example now does.
 - `seeitfail check` is about twice as fast on a large set of specs: each
   spec's path is worked out once rather than once per mutation, and each
   version of a pytest or Go test file is read once.
