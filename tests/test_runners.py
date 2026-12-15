@@ -23,6 +23,8 @@ from seeitfail import runners
         ("node --test test/x.test.mjs", runners.NODE),
         (r".\gradlew.bat testDebugUnitTest", runners.GRADLE),
         ("./gradlew test", runners.GRADLE),
+        ("rspec spec/refund_spec.rb", runners.RSPEC),
+        (["bundle", "exec", "rspec", "spec/refund_spec.rb"], runners.RSPEC),
         ('sh -c "cd app && flutter test"', runners.FLUTTER),
         ("npm test", ""),
         ("node script.js", ""),
@@ -99,6 +101,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         (runners.GO, "--- FAIL: TestX (0.00s)", False),
         (runners.PYTEST, "_____ ERROR collecting tests/test_x.py _____", True),
         (runners.PYTEST, "FAILED tests/test_x.py::test_y", False),
+        (runners.RSPEC, "An error occurred while loading ./spec/refund_spec.rb.", True),
+        (runners.RSPEC, "rspec ./spec/refund_spec.rb:4 # refund needs approval", False),
         ("", "[build failed]", False),
     ],
     ids=[
@@ -109,6 +113,8 @@ def test_junit_reports_written_before_the_run_are_not_read(tmp_path):
         "go-test-failed",
         "pytest-collection-error",
         "pytest-test-failed",
+        "rspec-load-error",
+        "rspec-example-failed",
         "unknown-runner",
     ],
 )
@@ -122,3 +128,17 @@ def test_expected_texts_and_failure_markers():
     assert runners.missing_expectations(["not ok", "the limit"], output) == []
     assert runners.missing_expectations(["not ok", "passes"], output) == ["passes"]
     assert runners.missing_expectations(["absent"], output) == ["absent"]
+
+
+def test_rspec_failure_lines_match_failed_examples():
+    output = "\n".join(
+        [
+            "Failed examples:",
+            "",
+            "rspec ./spec/refund_spec.rb:4 # refund needs approval",
+            "rspec --seed 1234",
+        ]
+    )
+    assert runners.failing_tests(runners.RSPEC, output) == [
+        "rspec ./spec/refund_spec.rb:4 # refund needs approval"
+    ]

@@ -97,6 +97,18 @@ expect: RefundTest > needsApproval
   where its reports go, such as `junit: reports/*.xml` for
   `pytest --junitxml=reports/junit.xml`.
 
+## RSpec
+
+```text
+cmd: bundle exec rspec spec/refund_spec.rb
+expect: rspec ./spec/refund_spec.rb:4 # refund needs approval
+```
+
+- RSpec prints `rspec ./<file>:<line> # <description>` under `Failed examples:`
+  for each failing example.
+- When a spec file fails to load (`An error occurred while loading`), seeitfail
+  reports a compile error rather than a failing example.
+
 ## Anything else
 
 Any other command works too, such as `npm test`, `cargo test` or a script of
