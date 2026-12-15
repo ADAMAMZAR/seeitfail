@@ -4,6 +4,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+## 2026.12.3 (2026-12-15)
+
 - `seeitfail run` no longer runs a command a last time after the restore
   when nothing it builds could hold the broken code: `pytest`,
   `python -m pytest`, `go test`, `node --test`, and `jest` or `vitest`, by
