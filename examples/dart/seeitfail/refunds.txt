@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: lib/refunds.dart
+cmd: dart test -r expanded test/refunds_test.dart
+expect: a refund needs approval [E]
+--- old
+if (!approved) {
+--- new
+if (false) {
+--- end
+
+=== a refund cannot exceed the payment
+file: lib/refunds.dart
+cmd: dart test -r expanded test/refunds_test.dart
+expect: a refund cannot exceed the payment [E]
+--- old
+if (amount > paid) {
+--- new
+if (amount > paid * 2) {
+--- end

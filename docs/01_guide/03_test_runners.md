@@ -1,0 +1,107 @@
+# Test runners
+
+seeitfail runs any command, and judges it by its exit code and the `expect`
+texts. For the runners below it knows more: which lines of output name a
+failing test, what a compile error looks like, and how to check, without
+running anything, that the tests a spec expects still exist.
+
+seeitfail recognises the runner from the command, so `pytest`,
+`python -m pytest` and a path to `pytest.exe` are all pytest. Each example
+below shows a mutation's `cmd` and `expect` lines.
+
+## pytest
+
+```text
+cmd: pytest tests/test_refunds.py
+expect: FAILED tests/test_refunds.py::test_refund_needs_approval
+```
+
+- pytest prints `FAILED <file>::<test>` in its summary for each failing test.
+  Use that line, without the message after it, as the `expect` text.
+- A file that fails to import (`ERROR collecting`) is reported as a compile
+  error, not a failing test.
+- `check` makes sure the expected file exists, and that it still defines each
+  test and class named. A class with base classes may inherit its tests, so
+  names after it are not checked.
+
+## flutter test and dart test
+
+```text
+cmd: flutter test -r expanded test/refund_test.dart
+expect: a refund needs approval [E]
+```
+
+- Name a reporter in the command, as `-r expanded` does here. Without one,
+  flutter test and dart test choose for you, by where they run: on GitHub's
+  runners they choose their github reporter, which prints
+  `❌ a refund needs approval (failed)` and never ` [E]`. A spec that works
+  on your machine would then fail in CI with WRONG REASON.
+- flutter test prints every test's name when the test starts, and so does
+  dart test with `-r expanded`, so a name alone may show only that the test
+  ran. Add ` [E]` after the name: the compact, expanded and failures-only
+  reporters print that line only when the test fails.
+- A test's groups are printed before its name. The end of the name is
+  enough, such as `needs approval [E]`.
+- With colour on (`--color`), dart test puts colour codes between a name and
+  its ` [E]`. seeitfail removes colour codes from every command's output
+  before it looks for the expected text, so the same spec matches either way.
+- `check` reports a mutation with no `[E]` text as weak. It also reads the
+  test files the command runs, `part` files included, and reports an expected
+  name that no test has. It cannot check names built while the tests run,
+  such as `test(case.name, ...)`, so a file with one of those is skipped.
+
+## go test
+
+```text
+cmd: go test -run ^TestRefundNeedsApproval$ ./billing/
+expect: --- FAIL: TestRefundNeedsApproval
+```
+
+- go test prints `--- FAIL: <test>` for each failing test.
+- A package that does not build (`[build failed]`) is reported as a compile
+  error, not a failing test.
+- `check` makes sure each expected test exists in the packages the command
+  runs, and that a `-run` pattern matches at least one test. A pattern that
+  matches nothing runs nothing, and go test then reports `ok`.
+
+## node --test
+
+```text
+cmd: node --test --test-reporter=tap test/refunds.test.js
+expect: not ok
+expect: a refund needs approval
+```
+
+- Node prints every test's name, passed or failed. List the failure marker
+  (`not ok`, or `✖` from the spec reporter) together with the name. seeitfail
+  then requires both on the same line, which only a failing test prints.
+- `--test-reporter=tap` fixes the format. Without it, Node picks a reporter
+  for you, and the marker it prints can differ.
+
+## Gradle, and JUnit XML reports
+
+```text
+cmd: ./gradlew test --tests RefundTest
+expect: RefundTest > needsApproval
+```
+
+- Gradle prints a line for each failing test, `<class> > <test> FAILED`, and
+  nothing for tests that pass, so the class and test name are enough.
+- seeitfail reads the failing tests from the JUnit XML reports that Gradle
+  writes below `build/test-results`. Only reports written during the run
+  count.
+- If Gradle fails without writing a report, it failed before any test ran,
+  and the mutation reads SKIP.
+- A failed compile task is reported as a compile error, not a failing test.
+- Any other runner that writes JUnit XML works the same way: set `junit` to
+  where its reports go, such as `junit: reports/*.xml` for
+  `pytest --junitxml=reports/junit.xml`.
+
+## Anything else
+
+Any other command works too, such as `npm test`, `cargo test` or a script of
+your own. Without knowledge of its output, seeitfail relies on `expect`: give
+it a text that only the right failure prints.
+
+Support for another runner is a welcome contribution: see the
+[development guide](../12_guidelines/01_development.md).

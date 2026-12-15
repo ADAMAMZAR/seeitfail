@@ -1,0 +1,29 @@
+{
+  "about": "Changing exactly one piece of text, and putting the file back.",
+  "mutations": [
+    {
+      "name": "old text found twice is changed anyway",
+      "file": "src/seeitfail/edit.py",
+      "old": "    if count > 1:",
+      "new": "    if count > 99:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
+      "expect": ["FAILED tests/test_edit.py::test_old_text_found_twice_or_nowhere_is_refused"]
+    },
+    {
+      "name": "a file with CRLF line breaks gets LF ones",
+      "file": "src/seeitfail/edit.py",
+      "old": "    newline = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
+      "new": "    newline = \"\\n\"",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
+      "expect": ["FAILED tests/test_edit.py::test_the_old_text_is_replaced_once_in_the_files_own_line_breaks"]
+    },
+    {
+      "name": "the file is never put back",
+      "file": "src/seeitfail/edit.py",
+      "old": "            path.write_bytes(original)",
+      "new": "            path.write_bytes(path.read_bytes())",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_edit.py"],
+      "expect": ["FAILED tests/test_edit.py::test_the_file_is_put_back_when_the_run_raises"]
+    }
+  ]
+}

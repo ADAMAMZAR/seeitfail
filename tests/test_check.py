@@ -1,0 +1,194 @@
+"""Checking that specs still fit the code, without running anything."""
+
+from __future__ import annotations
+
+import pathlib
+
+from seeitfail import check, cli, runners
+
+from support import GUARD, guarded, mutation, python, write_spec
+
+
+def test_check_finds_a_stale_anchor_and_runs_nothing(tmp_path):
+    root = guarded(tmp_path)
+    ran = python("import pathlib; pathlib.Path('ran.txt').write_text('ran')")
+    fresh = mutation("fresh", "limit = 3", "limit = 4", cmd=ran)
+    stale = mutation("stale", "limit = 9", "limit = 4", cmd=ran)
+    path = root / "spec.json"
+
+    write_spec(path, fresh)
+    assert cli.main(["check", str(path), "--root", str(root)]) == 0
+
+    write_spec(path, fresh, stale)
+    assert cli.main(["check", str(path), "--root", str(root)]) == 1
+    assert not (root / "ran.txt").exists()
+    assert (root / "guard.txt").read_text() == GUARD
+
+
+def test_a_missing_file_is_stale(tmp_path):
+    assert check.problems(mutation(file="gone.txt"), tmp_path) == ["file not found: gone.txt"]
+
+
+def _flutter(*expect: str):
+    return mutation(
+        "x",
+        "a",
+        "b",
+        file="t_test.dart",
+        cmd=("flutter", "test", "--no-pub", "t_test.dart"),
+        expect=expect,
+    )
+
+
+def test_a_flutter_mutation_naming_a_renamed_test_is_stale(tmp_path):
+    # flutter prints a test's groups before its name, so the end of a name
+    # still names it.
+    (tmp_path / "t_test.dart").write_text(
+        "part 't_test.more.dart';\n"
+        "void main() {\n"
+        "  group('a group', () {\n"
+        "    test('a test as it is '\n"
+        "        'called now', () {});\n"
+        "  });\n"
+        "  _more();\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "t_test.more.dart").write_text(
+        "part of 't_test.dart';\nvoid _more() => testWidgets('one in a part', (t) async {});\n",
+        encoding="utf-8",
+    )
+    for current in (
+        "a group a test as it is called now [E]",
+        "called now [E]",
+        "one in a part [E]",
+    ):
+        assert runners.dart_stale_names(_flutter(current), tmp_path) == [], current
+    assert runners.dart_stale_names(_flutter("a test as it was called [E]"), tmp_path) == [
+        'no test is named "a test as it was called"'
+    ]
+    # A name without " [E]" is not a failure to look for; a missing file is stale.
+    assert runners.dart_stale_names(_flutter("a test as it was called"), tmp_path) == []
+    (tmp_path / "t_test.dart").unlink()
+    assert runners.dart_stale_names(_flutter("called now [E]"), tmp_path) == [
+        "no test file t_test.dart"
+    ]
+
+
+def test_a_name_built_at_run_time_is_not_called_missing(tmp_path):
+    # test(c['name'], ...) takes its names from data, so a name missing from
+    # the literals proves nothing.
+    (tmp_path / "t_test.dart").write_text(
+        "void main() {\n"
+        "  test('a literal name', () {});\n"
+        "  for (final c in cases) {\n"
+        "    test(c['name'] as String, () {});\n"
+        "  }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    assert runners.dart_stale_names(_flutter("a case from the data [E]"), tmp_path) == []
+
+
+def test_a_flutter_or_dart_mutation_that_names_no_failure_is_weak():
+    # flutter test, and dart test with its expanded reporter, print every test's
+    # name as it starts, so an expected name without " [E]" can be shown by a
+    # test that passes.
+    assert runners.weak_expects(_flutter("a test [E]")) == []
+    assert runners.weak_expects(_flutter("a test [E]", "Expected: <3>")) == []
+    assert runners.weak_expects(_flutter("a test"))
+    assert runners.weak_expects(_flutter())
+    dart = mutation(cmd="dart test test/x_test.dart", expect=("a test",))
+    assert runners.weak_expects(dart)
+    pytest_run = mutation(cmd="pytest -q", expect=("FAILED tests/test_x.py::test_y",))
+    assert runners.weak_expects(pytest_run) == []
+
+
+def test_check_finds_a_flutter_mutation_that_names_no_failure(tmp_path):
+    root = guarded(tmp_path)
+    (root / "t_test.dart").write_text("void main() {\n  test('a test', () {});\n}\n")
+    path = root / "spec.json"
+    for expect, status in ((("a test [E]",), 0), (("a test",), 1), ((), 1)):
+        flutter = mutation(cmd=("flutter", "test", "--no-pub", "t_test.dart"), expect=expect)
+        write_spec(path, flutter)
+        assert cli.main(["check", str(path), "--root", str(root)]) == status, expect
+
+
+def _go_package(root: pathlib.Path) -> None:
+    (root / "pkg").mkdir()
+    (root / "pkg" / "x_test.go").write_text("package pkg\n\nfunc TestNow(t *testing.T) {}\n")
+
+
+def _go(*expect: str, run: str | None = "^TestNow$"):
+    cmd = ("go", "test", "-count=1", *(("-run", run) if run is not None else ()), "./pkg/")
+    return mutation("x", "a", "b", file="x.go", cmd=cmd, expect=expect)
+
+
+def test_a_go_mutation_naming_a_renamed_test_is_stale(tmp_path):
+    # A -run pattern that matches no test runs nothing, and go test answers
+    # "ok"; an expected "--- FAIL:" naming a test that is gone is never met.
+    _go_package(tmp_path)
+    assert runners.go_stale_names(_go("--- FAIL: TestNow"), tmp_path) == []
+    assert runners.go_stale_names(_go("--- FAIL: TestNow/a_case (0.01s)"), tmp_path) == []
+    assert runners.go_stale_names(_go("--- FAIL: TestNow", run="^TestThen$"), tmp_path) == [
+        "-run ^TestThen$ matches no test, so nothing would run"
+    ]
+    assert runners.go_stale_names(_go("--- FAIL: TestThen", run=None), tmp_path) == [
+        'no test is named "TestThen"'
+    ]
+    assert runners.go_stale_names(mutation(cmd="pytest -q"), tmp_path) == []
+
+
+def test_check_finds_a_go_mutation_that_runs_no_test(tmp_path):
+    root = guarded(tmp_path)
+    _go_package(root)
+    path = root / "spec.json"
+    for pattern, status in (("^TestNow$", 0), ("^TestThen$", 1)):
+        go = mutation(cmd=("go", "test", "-run", pattern, "./pkg/"), expect=("--- FAIL: TestNow",))
+        write_spec(path, go)
+        assert cli.main(["check", str(path), "--root", str(root)]) == status, pattern
+
+
+def _pytest(*expect: str, cwd: str = ""):
+    return mutation(cmd="python -m pytest -q", expect=expect, cwd=cwd)
+
+
+def test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale(tmp_path):
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_limits.py").write_text(
+        "import pytest\n\n"
+        "def test_limit():\n    pass\n\n"
+        "async def test_async_limit():\n    pass\n\n"
+        "class TestGroup:\n    def test_inside(self):\n        pass\n\n"
+        "class TestInherits(Base):\n    pass\n\n"
+        "test_made = make_test()\n",
+        encoding="utf-8",
+    )
+    for current in (
+        "FAILED tests/test_limits.py::test_limit - assert 4 == 3",
+        "FAILED tests/test_limits.py::test_limit[case-1]",
+        "FAILED tests/test_limits.py::test_async_limit",
+        "FAILED tests/test_limits.py::TestGroup::test_inside",
+        "FAILED tests/test_limits.py::TestInherits::test_from_the_base",
+        "FAILED tests/test_limits.py::test_made",
+        "ERROR tests/test_limits.py",
+        "AssertionError: 4 != 3",
+    ):
+        assert runners.pytest_stale_names(_pytest(current), tmp_path) == [], current
+    assert runners.pytest_stale_names(
+        _pytest("FAILED tests/test_limits.py::test_gone"), tmp_path
+    ) == ['no test or class is named "test_gone" in tests/test_limits.py']
+    assert runners.pytest_stale_names(
+        _pytest("FAILED tests/test_limits.py::TestGroup::test_gone"), tmp_path
+    ) == ['no test or class is named "test_gone" in tests/test_limits.py']
+    assert runners.pytest_stale_names(
+        _pytest("FAILED tests/test_moved.py::test_limit"), tmp_path
+    ) == ["no test file tests/test_moved.py"]
+
+
+def test_a_pytest_test_path_may_start_at_the_command_folder(tmp_path):
+    (tmp_path / "backend" / "tests").mkdir(parents=True)
+    (tmp_path / "backend" / "tests" / "test_x.py").write_text("def test_y():\n    pass\n")
+    found = _pytest("FAILED tests/test_x.py::test_y", cwd="backend")
+    assert runners.pytest_stale_names(found, tmp_path) == []

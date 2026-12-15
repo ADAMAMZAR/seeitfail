@@ -1,0 +1,365 @@
+"""What each test runner prints when a test fails, and what can be checked without running it.
+
+Telling a test's failure apart from any other failure is the hard part of a
+mutation check: a mutation that stops the code compiling fails every test,
+and proves nothing about the one that matters.  Each runner reports
+failures in its own way, and this module knows the ones named below.  Any
+other command still works: it is judged by its exit code and by the texts
+its mutation expects.
+"""
+
+from __future__ import annotations
+
+import functools
+import glob
+import os
+import pathlib
+import re
+import xml.etree.ElementTree as ElementTree
+from collections.abc import Callable, Sequence
+
+from seeitfail.spec import Mutation, split_command
+
+FLUTTER = "flutter test"
+DART = "dart test"
+PYTEST = "pytest"
+GO = "go test"
+NODE = "node --test"
+GRADLE = "gradle"
+
+# Where Gradle writes its JUnit XML reports, below the folder it runs in.
+GRADLE_REPORTS = "**/build/test-results/**/*.xml"
+
+# Node's test runner marks a failing test's line with one of these.
+FAILURE_MARKERS = ("not ok", "✖")
+
+# A line that reports a failing test, for each runner.
+_FAILURE_LINE: dict[str, Callable[[str], bool]] = {
+    FLUTTER: lambda line: "[E]" in line,
+    DART: lambda line: "[E]" in line,
+    PYTEST: lambda line: line.startswith(("FAILED ", "ERROR ")),
+    GO: lambda line: line.lstrip().startswith("--- FAIL:"),
+    NODE: lambda line: line.lstrip().startswith(("not ok ", "✖ ")),
+}
+
+# What a runner prints when the code did not compile, so that no test ran.
+_COMPILE_ERROR = {
+    GRADLE: re.compile(r"> Task \S*:compile\S* FAILED|Execution failed for task '\S*:compile\S*'"),
+    GO: re.compile(r"\[(?:build|setup) failed\]"),
+    PYTEST: re.compile(r"ERROR collecting "),
+}
+
+
+def words(cmd: str | Sequence[str]) -> list[str]:
+    """A command's words, for reading it; for ``sh -c "..."``, the words of its script.
+
+    The words are only read, never run, so a quote that is never closed is
+    read as part of a word.
+    """
+    if isinstance(cmd, str):
+        try:
+            parts = split_command(cmd)
+        except ValueError:
+            parts = cmd.split()
+    else:
+        parts = list(cmd)
+    if len(parts) > 2 and _program(parts[0]) in ("sh", "bash") and parts[1] == "-c":
+        return words(parts[2])
+    return parts
+
+
+def kind(cmd: str | Sequence[str]) -> str:
+    """The test runner that [cmd] runs, or an empty string for one this module does not know."""
+    found = words(cmd)
+    programs = {_program(word) for word in found}
+    if "test" in programs and "flutter" in programs:
+        return FLUTTER
+    if "test" in programs and "dart" in programs:
+        return DART
+    if "pytest" in programs:
+        return PYTEST
+    if "test" in programs and "go" in programs:
+        return GO
+    if "node" in programs and "--test" in found:
+        return NODE
+    if programs & {"gradlew", "gradle"}:
+        return GRADLE
+    return ""
+
+
+def failing_tests(runner: str, output: str) -> list[str]:
+    """The lines of [output] that report a failing test.
+
+    For a command this module does not know, any line that any known runner
+    would print for a failure.
+    """
+    checks = [_FAILURE_LINE[runner]] if runner in _FAILURE_LINE else list(_FAILURE_LINE.values())
+    return [line.strip() for line in output.splitlines() if any(check(line) for check in checks)]
+
+
+def junit_failures(pattern: str, base: pathlib.Path, since: float) -> list[str] | None:
+    """The failing tests in the JUnit XML reports below [base] written since [since].
+
+    None when no report was written at all, which means the run failed
+    before any test ran.
+    """
+    reports = [
+        base / name
+        for name in glob.glob(pattern, root_dir=base, recursive=True)
+        if os.path.getmtime(base / name) >= since
+    ]
+    if not reports:
+        return None
+    failures: list[str] = []
+    for report in reports:
+        try:
+            tree = ElementTree.parse(report)
+        except (ElementTree.ParseError, OSError):
+            # A report cut short, by a crash for instance, cannot be read;
+            # the other reports still count.
+            continue
+        for case in tree.iter("testcase"):
+            if case.find("failure") is not None or case.find("error") is not None:
+                failures.append(case.get("name") or "(a test with no name)")
+    return failures
+
+
+def compile_error(runner: str, output: str) -> bool:
+    """Whether [output] says the code did not compile, so that no test ran."""
+    pattern = _COMPILE_ERROR.get(runner)
+    return bool(pattern and pattern.search(output))
+
+
+def missing_expectations(expect: Sequence[str], output: str) -> list[str]:
+    """The expected texts that [output] does not show.
+
+    Each text must appear somewhere in the output.  When a failure marker
+    (``not ok`` or ``✖``) is listed as well, the other texts must appear on
+    a line that carries the marker: Node's test runner prints the name of
+    every test it runs, passed or failed, so a name alone shows only that
+    the test ran.
+    """
+    markers = [text for text in expect if text in FAILURE_MARKERS]
+    if not markers:
+        return [text for text in expect if text not in output]
+    failing = [line for line in output.splitlines() if any(mark in line for mark in markers)]
+    absent = [mark for mark in markers if mark not in output]
+    return absent + [
+        text
+        for text in expect
+        if text not in FAILURE_MARKERS and not any(text in line for line in failing)
+    ]
+
+
+# The checks below read test files instead of running them, so that a spec
+# which has drifted from the code is found in seconds.
+
+
+def weak_expects(mutation: Mutation) -> list[str]:
+    """Why a flutter or dart test mutation cannot tell its test failing from its test running.
+
+    flutter test prints each test's name as the test starts, and so does dart
+    test with its expanded reporter.  Only a name followed by `` [E]`` is
+    printed when that test fails and at no other time, by the compact,
+    expanded and failures-only reporters.  (The github reporter, their default
+    on GitHub's runners, prints no `` [E]`` at all, so a spec names a reporter.)
+    """
+    if kind(mutation.cmd) not in (FLUTTER, DART):
+        return []
+    if any(text.endswith(" [E]") for text in mutation.expect):
+        return []
+    if not mutation.expect:
+        return ['"expect" is empty, so any failure at all would count as caught']
+    return [
+        'no "expect" text ends with " [E]", and a test\'s name alone can be printed '
+        "when the test merely starts"
+    ]
+
+
+def dart_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """The ``<name> [E]`` texts a flutter or dart test mutation expects, naming no test it runs."""
+    expected = [text[: -len(" [E]")] for text in mutation.expect if text.endswith(" [E]")]
+    if not expected or kind(mutation.cmd) not in (FLUTTER, DART):
+        return []
+    found = words(mutation.cmd)
+    cwd = _cwd(mutation, root, found)
+    after = found[_index(found, "test") + 1 :]
+    targets = [cwd / word for word in after if word.endswith(".dart") or (cwd / word).is_dir()]
+    files = [target for target in targets if not target.is_dir()]
+    folders = [target for target in targets if target.is_dir()]
+    if not targets:
+        folders = [cwd / "test"]
+    for folder in folders:
+        files.extend(sorted(folder.rglob("*_test.dart")))
+    declared: set[str] = set()
+    for path in files:
+        if not path.is_file():
+            return [f"no test file {_shown(path, root)}"]
+        names = _dart_test_names(path)
+        if names is None:
+            return []
+        declared |= names
+    # The runner prints a test's groups before its own name, so a name that
+    # still exists ends with a declared one, or is the end of one.
+    return [
+        f'no test is named "{name}"'
+        for name in expected
+        if not any(name.endswith(known) or known.endswith(name) for known in declared if known)
+    ]
+
+
+def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """What a ``go test`` mutation names that no test in its packages is called.
+
+    A ``-run`` pattern that matches no test runs nothing, and ``go test``
+    then answers "ok", so the mutation would read MISSED however its code is
+    broken.  An expected ``--- FAIL: <name>`` that no test prints can never
+    be met.
+    """
+    if kind(mutation.cmd) != GO:
+        return []
+    found = words(mutation.cmd)
+    cwd = _cwd(mutation, root, found)
+    go = _index(found, "go")
+    if found[go + 1 : go + 2] == ["-C"] and len(found) > go + 2:
+        cwd = cwd / found[go + 2]
+    packages = [word for word in found[_index(found, "test") + 1 :] if word.startswith(".")]
+    folders: list[pathlib.Path] = []
+    for package in packages or ["./..."]:
+        if package.endswith("..."):
+            base = cwd / package[: -len("...")]
+            folders.extend(path for path in [base, *base.rglob("*")] if path.is_dir())
+        else:
+            folders.append(cwd / package)
+    missing = [_shown(folder, root) for folder in folders if not folder.is_dir()]
+    if missing:
+        return [f"no package {', '.join(missing)}"]
+    declared = {
+        name
+        for folder in folders
+        for path in folder.glob("*_test.go")
+        for name in _GO_TEST.findall(path.read_text(encoding="utf-8", errors="replace"))
+    }
+    run = next((word.split("=", 1)[1] for word in found if word.startswith("-run=")), None)
+    if run is None and "-run" in found and found.index("-run") + 1 < len(found):
+        run = found[found.index("-run") + 1]
+    problems = []
+    # Go matches the first part of a pattern against the top-level tests' names.
+    if run is not None and not any(re.search(run.split("/")[0], name) for name in declared):
+        problems.append(f"-run {run} matches no test, so nothing would run")
+    for text in mutation.expect:
+        if text.startswith("--- FAIL: "):
+            name = text[len("--- FAIL: ") :].split()[0].split("/")[0]
+            if name not in declared:
+                problems.append(f'no test is named "{name}"')
+    return problems
+
+
+def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each ``FAILED <file>::<test>`` a pytest mutation expects whose file or test is gone."""
+    if kind(mutation.cmd) != PYTEST:
+        return []
+    cwd = root / mutation.cwd
+    problems = []
+    for text in mutation.expect:
+        match = _PYTEST_ID.match(text)
+        if not match:
+            continue
+        relative = match["file"]
+        path = next((base / relative for base in (cwd, root) if (base / relative).is_file()), None)
+        if path is None:
+            problems.append(f"no test file {relative}")
+            continue
+        source = path.read_text(encoding="utf-8", errors="replace")
+        for name in filter(None, match["rest"].split("::")):
+            definition = re.search(_PYTEST_DEFINITION.format(name=re.escape(name)), source, re.M)
+            if definition is None:
+                problems.append(f'no test or class is named "{name}" in {relative}')
+                break
+            if definition["bases"]:
+                # A class with base classes may inherit the test that follows.
+                break
+    return problems
+
+
+_GO_TEST = re.compile(r"^func (Test\w*)\(", re.M)
+
+_PYTEST_ID = re.compile(r"^(?:FAILED|ERROR) (?P<file>[^\s:]+\.py)(?P<rest>(?:::[^\s\[]+)*)")
+_PYTEST_DEFINITION = (
+    r"^[ \t]*(?:(?:async[ \t]+)?def[ \t]+{name}\b"
+    r"|class[ \t]+{name}[ \t]*(?P<bases>\([^)]*\w[^)]*\))?"
+    r"|{name}[ \t]*=)"
+)
+
+# A Dart string literal, and the name a test file gives a test: the first
+# argument of test(, testWidgets(, blocTest<...>( or testGoldens(, with
+# adjacent literals joined.
+_DART_LITERAL = r"""(?:r?'(?:[^'\\\n]|\\.)*'|r?"(?:[^"\\\n]|\\.)*")"""
+_DART_TEST = re.compile(
+    r"(?<![\w$.])(?:test|testWidgets|blocTest|testGoldens)\s*(?:<[^()]*?>)?\s*\(\s*"
+    rf"({_DART_LITERAL}(?:\s*{_DART_LITERAL})*)?"
+)
+
+
+def _dart_test_names(path: pathlib.Path) -> frozenset[str] | None:
+    """The names a Dart test library gives its tests, its ``part`` files included.
+
+    None when a name is built at run time, as in ``test(c['name'], ...)`` or
+    ``'$x'``: a name missing from the others then proves nothing.  Each version
+    of a file is read once, because many mutations share a few test files.
+    """
+    stat = path.stat()
+    return _read_dart_test_names(path, stat.st_mtime_ns, stat.st_size)
+
+
+@functools.cache
+def _read_dart_test_names(path: pathlib.Path, _mtime: int, _size: int) -> frozenset[str] | None:
+    source = path.read_text(encoding="utf-8", errors="replace")
+    for part in re.findall(r"^part\s+'([^']+)';", source, re.M):
+        part_path = path.parent / part
+        if part_path.is_file():
+            source += "\n" + part_path.read_text(encoding="utf-8", errors="replace")
+    names: set[str] = set()
+    for match in _DART_TEST.finditer(source):
+        if match.group(1) is None:
+            return None
+        name = ""
+        for piece in re.findall(_DART_LITERAL, match.group(1)):
+            if piece.startswith("r"):
+                name += piece[2:-1]
+                continue
+            body = piece[1:-1]
+            if re.search(r"(?<!\\)\$", body):
+                return None
+            name += re.sub(r"\\(.)", lambda m: "\n" if m.group(1) == "n" else m.group(1), body)
+        names.add(name)
+    return frozenset(names)
+
+
+def _program(word: str) -> str:
+    """The program a command word names: its file name, lower case, without .exe, .bat or .cmd."""
+    name = os.path.basename(word.replace("\\", "/")).lower()
+    for suffix in (".exe", ".bat", ".cmd"):
+        name = name.removesuffix(suffix)
+    return name
+
+
+def _index(found: list[str], program: str) -> int:
+    """Where [program] is among the words, or -1 when it is not there."""
+    return next((i for i, word in enumerate(found) if _program(word) == program), -1)
+
+
+def _cwd(mutation: Mutation, root: pathlib.Path, found: list[str]) -> pathlib.Path:
+    """The folder a command's test paths are relative to, following a leading ``cd``."""
+    cwd = root / mutation.cwd
+    if "cd" in found and found.index("cd") + 1 < len(found):
+        cwd = cwd / found[found.index("cd") + 1]
+    return cwd
+
+
+def _shown(path: pathlib.Path, root: pathlib.Path) -> str:
+    """[path] relative to [root] when it is below it, for messages."""
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)

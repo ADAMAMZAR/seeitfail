@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: refunds.go
+cmd: go test -count=1 -run ^TestRefundNeedsApproval$ .
+expect: --- FAIL: TestRefundNeedsApproval
+--- old
+if !approved {
+--- new
+if !approved && false {
+--- end
+
+=== a refund cannot exceed the payment
+file: refunds.go
+cmd: go test -count=1 -run ^TestRefundCappedAtPayment$ .
+expect: --- FAIL: TestRefundCappedAtPayment
+--- old
+if amount > paid {
+--- new
+if amount > paid*2 {
+--- end

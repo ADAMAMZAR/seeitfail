@@ -1,0 +1,45 @@
+{
+  "about": "The command line: its exit status, its output, and the check and find commands.",
+  "mutations": [
+    {
+      "name": "run passes whatever was missed",
+      "file": "src/seeitfail/cli.py",
+      "old": "    return 0 if all(verdict.kind == run.CAUGHT for verdict in every) else 1",
+      "new": "    return 0",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_the_exit_status_is_a_pass_only_when_everything_was_caught"]
+    },
+    {
+      "name": "a character the console cannot show ends the run",
+      "file": "src/seeitfail/cli.py",
+      "old": "            reconfigure(errors=\"backslashreplace\")",
+      "new": "            reconfigure(errors=\"strict\")",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_report_survives_output_its_console_cannot_show"]
+    },
+    {
+      "name": "check passes whatever is stale",
+      "file": "src/seeitfail/cli.py",
+      "old": "    return 1 if stale else 0",
+      "new": "    return 0",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_check_finds_a_stale_anchor_and_runs_nothing"]
+    },
+    {
+      "name": "old text that no longer matches is not stale",
+      "file": "src/seeitfail/check.py",
+      "old": "    if why:\n        return [why]",
+      "new": "    if False:\n        return [why]",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_check_finds_a_stale_anchor_and_runs_nothing"]
+    },
+    {
+      "name": "find passes while an anchor no longer applies",
+      "file": "src/seeitfail/cli.py",
+      "old": "    return 1 if any(item.line is None for item in found) else 0",
+      "new": "    return 0",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_find.py"],
+      "expect": ["FAILED tests/test_find.py::test_find_fails_while_an_anchor_no_longer_applies"]
+    }
+  ]
+}

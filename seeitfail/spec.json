@@ -1,0 +1,45 @@
+{
+  "about": "Reading spec files: mistakes are refused before anything runs.",
+  "mutations": [
+    {
+      "name": "a misspelt field is accepted and ignored",
+      "file": "src/seeitfail/spec.py",
+      "old": "        if key not in allowed:\n            raise SpecError(",
+      "new": "        if False:\n            raise SpecError(",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_an_unusable_spec_is_refused[unknown-field]"]
+    },
+    {
+      "name": "a mutation that changes nothing is accepted",
+      "file": "src/seeitfail/spec.py",
+      "old": "    if raw[\"old\"] == raw[\"new\"]:",
+      "new": "    if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_an_unusable_spec_is_refused[nothing-changes]"]
+    },
+    {
+      "name": "two mutations may share a name",
+      "file": "src/seeitfail/spec.py",
+      "old": "        if mutation.name in seen:",
+      "new": "        if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_an_unusable_spec_is_refused[duplicate-name]"]
+    },
+    {
+      "name": "a spec in a newer format is read as if it were format 1",
+      "file": "src/seeitfail/spec.py",
+      "old": "    if isinstance(version, bool) or version != FORMAT:",
+      "new": "    if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_an_unusable_spec_is_refused[newer-format]"]
+    },
+    {
+      "name": "paths no longer start at the top of the git repository",
+      "file": "src/seeitfail/spec.py",
+      "old": "        if (candidate / \".git\").exists():",
+      "new": "        if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_spec.py"],
+      "expect": ["FAILED tests/test_spec.py::test_paths_start_at_the_top_of_the_git_repository"]
+    }
+  ]
+}

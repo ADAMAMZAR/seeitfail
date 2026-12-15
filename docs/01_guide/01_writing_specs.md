@@ -1,0 +1,138 @@
+# Writing specs
+
+A spec is a file that lists mutations. Write it in plain text (`.txt`) or in
+JSON (`.json`): both hold the same fields. Text is easier to write by hand,
+because code goes in exactly as it is. JSON suits specs that a script writes.
+
+Keep your specs in a folder named `seeitfail` at the top of your repository,
+one file per area of your code, such as `seeitfail/billing.txt` and
+`seeitfail/login.txt`. Commands with no spec named read that folder.
+
+## A text spec
+
+```text
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: billing/refunds.py
+cmd: pytest tests/test_refunds.py
+expect: FAILED tests/test_refunds.py::test_refund_needs_approval
+--- old
+if not approved:
+--- new
+if False:
+--- end
+
+=== a refund cannot exceed the payment
+file: billing/refunds.py
+cmd: pytest tests/test_refunds.py
+expect: FAILED tests/test_refunds.py::test_refund_capped_at_payment
+note: Doubling the cap, rather than removing it, keeps the code valid.
+--- old
+if amount > paid:
+--- new
+if amount > paid * 2:
+--- end
+```
+
+- Each mutation starts with `===` and its name, then its fields, then the
+  old and new text between `--- old`, `--- new` and `--- end`.
+- The text between the markers is taken exactly as it is: indentation,
+  blank lines and all, over as many lines as you need. An empty new text
+  deletes the old one.
+- The markers must start at the beginning of a line. Code that contains a
+  line reading exactly `--- new` or `--- end` has to go in a JSON spec.
+- Fields for the whole spec, such as `about`, come before the first `===`.
+- Elsewhere, blank lines and lines starting with `#` are ignored.
+- `expect` may appear more than once: each line adds one text.
+
+## The fields of a mutation
+
+| Field | Required | What it is |
+|---|---|---|
+| `file` | yes | The file to change. |
+| `cmd` | yes, or `shell` | The command that should notice. It is split into words, and the program runs directly, the same way on every system. Quotes group words. |
+| `shell` | instead of `cmd` | A command line for the system shell: sh on Linux and macOS, cmd.exe on Windows. Use it for `&&`, pipes or `cd`. |
+| `expect` | no | A text the command's output must show when it fails the right way, such as the name of the failing test. |
+| `cwd` | no | The folder the command runs in. |
+| `timeout` | no | Seconds the command may run, with or without the change. It replaces the limit described in [How it works](../00_overview/01_how_it_works.md). |
+| `junit` | no | Where the command writes JUnit XML reports, as a pattern such as `build/test-results/**/*.xml`, below the folder the command runs in. The failing tests are then read from the reports. |
+| `note` | no | Anything a person reading the spec should know. seeitfail ignores it. |
+
+The name, after `===`, describes the break. It must be unique within the spec.
+
+## The fields of a spec
+
+| Field | What it is |
+|---|---|
+| `about` | What the mutations in this spec protect. seeitfail ignores it. |
+| `root` | The folder that `file` and `cwd` start from, such as `backend`. |
+| `junit` | A `junit` pattern for every mutation in the spec that has none of its own. |
+| `format` | The version of the spec format: `1`, the only one so far. |
+
+seeitfail refuses a field it does not know, so a misspelt `expects` is caught
+instead of silently ignored. A mistake in a text spec is reported with its
+line number.
+
+## A JSON spec
+
+The first mutation above, in JSON:
+
+```json
+{
+  "about": "Refunds: who may make one, and how much.",
+  "mutations": [
+    {
+      "name": "a refund needs approval",
+      "file": "billing/refunds.py",
+      "old": "if not approved:",
+      "new": "if False:",
+      "cmd": ["pytest", "tests/test_refunds.py"],
+      "expect": ["FAILED tests/test_refunds.py::test_refund_needs_approval"]
+    }
+  ]
+}
+```
+
+- The fields are the same, and `name`, `old` and `new` are fields too.
+- `cmd` as a list of words runs the program directly, like `cmd` in a text
+  spec. `cmd` as a single string runs in the system shell, like `shell`.
+- `expect` is a list. One string is read as a list of one.
+- JSON needs a backslash before a double quote (`\"`), a backslash (`\\`) and
+  a line break (`\n`). So this Python line:
+
+  ```python
+  raise ValueError("no refund\n")
+  ```
+
+  is written as `"raise ValueError(\"no refund\\n\")"`.
+
+## Where paths start
+
+`root` starts at the project root, and `file` and `cwd` start at `root`. The
+project root is, in order:
+
+1. the folder given with `--root`;
+2. the top of the git repository that holds the spec;
+3. the folder you run seeitfail from.
+
+A line break in the old or new text matches the file's own, so the same
+spec works on files with LF or CRLF line breaks.
+
+## Choosing a good mutation
+
+- **Break the smallest thing the guard depends on.** Turn a condition off
+  (`if False:`), flip it, remove one call, or change a limit.
+- **Keep the code valid.** A change that stops the code compiling proves
+  nothing, and `expect` will report it as WRONG REASON. In Go, for instance,
+  deleting the only use of a variable is a compile error: write `x && false`
+  instead of `false`.
+- **Always fill in `expect`.** It is what separates "the right test failed"
+  from "something failed". The [test runners](03_test_runners.md) page shows
+  what to write for each runner.
+- **Choose a short old text.** One line is usually enough, as long as it
+  appears only once. Shorter text breaks less often when nearby code changes.
+- **Run only the tests that matter.** The command runs once per mutation, so
+  a single test file is much faster than a whole suite.
+- **Treat MISSED as a finding.** Either the test does not reach the guard, or
+  the change was too weak to matter. Work out which before moving on.

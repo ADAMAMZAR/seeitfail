@@ -1,0 +1,57 @@
+# Development
+
+## Setting up
+
+You need Python 3.11 or newer, and [uv](https://docs.astral.sh/uv/) or pip.
+
+```sh
+uv venv
+uv pip install -e . --group dev
+```
+
+With pip, `python -m pip install -e . --group dev` (pip 25.1 or newer).
+
+## Checks
+
+```sh
+pytest                  # the tests
+ruff check              # lint
+ruff format --check     # formatting; `ruff format` fixes it
+seeitfail check         # seeitfail's own mutations still match the code
+seeitfail run           # and each is caught (a few minutes)
+```
+
+CI runs all of them on Linux, Windows and macOS.
+
+## seeitfail checks itself
+
+The `seeitfail` folder at the top of this repository holds mutations for
+seeitfail's own guards: each breaks one, and names the test that must fail.
+When you add a guard, add its test, and a mutation that proves the test
+catches it. Run that mutation with `--only` before you open a pull request.
+
+## Rules for the code
+
+- **No dependencies.** seeitfail uses only the Python standard library, so it
+  installs anywhere and never conflicts with the project it checks.
+- **Never report a pass that proves nothing.** When in doubt, a run is SKIP
+  or WRONG REASON, not CAUGHT.
+- **Every file is put back, whatever happens.** Any change to how files are
+  changed or restored needs a test for the failure case.
+- **Messages are for the person running the command.** Say what happened and
+  what it means, in plain words, in one line where you can.
+- **Comments say why.** The code says what.
+
+## Adding a test runner
+
+Everything seeitfail knows about runners is in `src/seeitfail/runners.py`:
+
+1. Add a name for the runner, and teach `kind()` to recognise its command.
+2. In `_FAILURE_LINE`, say which output lines report a failing test.
+3. If it has a recognisable compile error, add it to `_COMPILE_ERROR`.
+4. Optionally, add a `<runner>_stale_names()` check that reads its test files,
+   and call it from `check.problems()`.
+5. Add tests built from the runner's real output, and a section to
+   `docs/01_guide/03_test_runners.md`.
+
+One runner per pull request keeps the review short.

@@ -1,0 +1,85 @@
+{
+  "about": "What each test runner prints, and the checks that read test files without running them.",
+  "mutations": [
+    {
+      "name": "a failure marker no longer has to share the name's line",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if text not in FAILURE_MARKERS and not any(text in line for line in failing)",
+      "new": "        if text not in FAILURE_MARKERS and text not in output",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_expected_texts_and_failure_markers"]
+    },
+    {
+      "name": "JUnit reports from an earlier run are read",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if os.path.getmtime(base / name) >= since",
+      "new": "        if True",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_junit_reports_written_before_the_run_are_not_read"]
+    },
+    {
+      "name": "a JUnit test that errored is not counted as failing",
+      "file": "src/seeitfail/runners.py",
+      "old": " or case.find(\"error\") is not None",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_junit_reports_are_read_whatever_the_order_of_their_attributes"]
+    },
+    {
+      "name": "a Gradle compile task that failed is not seen",
+      "file": "src/seeitfail/runners.py",
+      "old": "> Task \\S*:compile\\S* FAILED|",
+      "new": "",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_a_compile_error_is_told_apart_from_a_failing_test[gradle-task-failed]"]
+    },
+    {
+      "name": "backslashes in a command are read as escapes",
+      "file": "src/seeitfail/spec.py",
+      "old": "    lexer.escape = \"\"",
+      "new": "    lexer.escape = \"\\\\\"",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_runners.py"],
+      "expect": ["FAILED tests/test_runners.py::test_words_keep_windows_backslashes_and_open_a_shell_script"]
+    },
+    {
+      "name": "a flutter mutation without [E] is not called weak",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if any(text.endswith(\" [E]\") for text in mutation.expect):",
+      "new": "    if True:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_flutter_or_dart_mutation_that_names_no_failure_is_weak"]
+    },
+    {
+      "name": "a renamed flutter test is not noticed",
+      "file": "src/seeitfail/runners.py",
+      "old": "        if not any(name.endswith(known) or known.endswith(name) for known in declared if known)",
+      "new": "        if False",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_flutter_mutation_naming_a_renamed_test_is_stale"]
+    },
+    {
+      "name": "a go -run pattern that matches nothing is not noticed",
+      "file": "src/seeitfail/runners.py",
+      "old": "    if run is not None and not any(re.search(run.split(\"/\")[0], name) for name in declared):",
+      "new": "    if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_go_mutation_naming_a_renamed_test_is_stale"]
+    },
+    {
+      "name": "a pytest test that is gone is not noticed",
+      "file": "src/seeitfail/runners.py",
+      "old": "            if definition is None:\n                problems.append",
+      "new": "            if definition is None and False:\n                problems.append",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
+    },
+    {
+      "name": "a pytest test inherited from a base class is called gone",
+      "file": "src/seeitfail/runners.py",
+      "old": "            if definition[\"bases\"]:",
+      "new": "            if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
+      "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
+    }
+  ]
+}

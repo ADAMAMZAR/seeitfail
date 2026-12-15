@@ -1,0 +1,7 @@
+- id: seeitfail-check
+  name: seeitfail check
+  description: Check that every mutation is up to date with the code.
+  entry: seeitfail check
+  language: python
+  pass_filenames: false
+  always_run: true

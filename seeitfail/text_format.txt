@@ -1,0 +1,77 @@
+about: The plain-text spec format: read exactly like JSON, and every mistake refused with its line.
+
+=== a text spec is read as JSON
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_text_spec_reads_exactly_like_its_json
+--- old
+    if path.suffix.lower() == ".txt":
+--- new
+    if False:
+--- end
+
+=== code between the markers loses its indentation
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_code_between_the_markers_is_kept_exactly
+--- old
+                block.append(line)
+--- new
+                block.append(line.strip())
+--- end
+
+=== a field given twice is accepted
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_mistake_in_a_text_spec_is_refused_with_its_line[field-twice]
+--- old
+        if key in target:
+            fail(number, f'"{key}" is given twice')
+--- new
+        if False:
+            fail(number, f'"{key}" is given twice')
+--- end
+
+=== an unknown field in a text spec is accepted
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_mistake_in_a_text_spec_is_refused_with_its_line[unknown-field]
+--- old
+        if key not in allowed:
+            fail(number,
+--- new
+        if False:
+            fail(number,
+--- end
+
+=== a mutation with no end marker is accepted
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_mistake_in_a_text_spec_is_refused_with_its_line[no-end]
+--- old
+    if current is not None and stage in ("old", "new"):
+        fail(started,
+--- new
+    if False:
+        fail(started,
+--- end
+
+=== a shell line is split into words
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_text_spec_reads_exactly_like_its_json
+--- old
+            if key == "shell":
+--- new
+            if False:
+--- end
+
+=== text specs in a folder are not found
+file: src/seeitfail/spec.py
+cmd: python -m pytest -q -p no:cacheprovider tests/test_text_format.py
+expect: FAILED tests/test_text_format.py::test_a_folder_holds_specs_in_both_formats
+--- old
+if path.suffix.lower() in SPEC_SUFFIXES and path.is_file()
+--- new
+if path.suffix.lower() == ".json" and path.is_file()
+--- end

@@ -1,0 +1,85 @@
+{
+  "about": "Running mutations: the clean run first, the verdicts, a run that hangs, and the restored code.",
+  "mutations": [
+    {
+      "name": "a command that fails without the mutation is still run mutated",
+      "file": "src/seeitfail/run.py",
+      "old": "        if baseline and clean[key]:",
+      "new": "        if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_command_already_failing_is_never_run_mutated"]
+    },
+    {
+      "name": "a command that fails on the restored code goes unnoticed",
+      "file": "src/seeitfail/run.py",
+      "old": "        if outcome.code == 0:\n            say(f\"restored: `{command}` passes again\")",
+      "new": "        if True:\n            say(f\"restored: `{command}` passes again\")",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_command_failing_on_the_restored_code_fails_the_run"]
+    },
+    {
+      "name": "a failure without the expected text counts as caught",
+      "file": "src/seeitfail/run.py",
+      "old": "    if missing:\n",
+      "new": "    if False:\n",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_failure_without_the_expected_text_is_the_wrong_reason"]
+    },
+    {
+      "name": "a run that passes is not reported as missed",
+      "file": "src/seeitfail/run.py",
+      "old": "    if outcome.code == 0:\n        return Verdict(MISSED, name)",
+      "new": "    if False:\n        return Verdict(MISSED, name)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_mutation_the_check_ignores_is_missed"]
+    },
+    {
+      "name": "a mutated run loses its five-minute floor",
+      "file": "src/seeitfail/run.py",
+      "old": "return max(HANG_FLOOR, HANG_FACTOR * clean_seconds)",
+      "new": "return HANG_FACTOR * clean_seconds",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_mutated_run_gets_five_times_its_clean_run_and_at_least_five_minutes"]
+    },
+    {
+      "name": "a failed run that wrote no JUnit report is judged anyway",
+      "file": "src/seeitfail/run.py",
+      "old": "            if failures is None:\n",
+      "new": "            if False:\n",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_failed_run_that_wrote_no_junit_report_is_skipped"]
+    },
+    {
+      "name": "a command that did not start counts as a failing test",
+      "file": "src/seeitfail/process.py",
+      "old": "    if proc.returncode in _NOT_FOUND_CODES or any(text in output for text in _NOT_FOUND_TEXT):",
+      "new": "    if False:",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_command_that_never_started_is_skipped_not_caught"]
+    },
+    {
+      "name": "the command may write Python bytecode",
+      "file": "src/seeitfail/process.py",
+      "old": "    env = {**os.environ, \"PYTHONDONTWRITEBYTECODE\": \"1\"}",
+      "new": "    env = dict(os.environ)",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_the_mutated_bytecode_is_not_left_behind"]
+    },
+    {
+      "name": "a run that hangs is never stopped",
+      "file": "src/seeitfail/process.py",
+      "old": "        stdout, stderr = proc.communicate(timeout=timeout)",
+      "new": "        stdout, stderr = proc.communicate()",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_mutated_run_that_hangs_is_stopped_with_everything_it_started"]
+    },
+    {
+      "name": "colour codes in a run's output hide the expected text",
+      "file": "src/seeitfail/process.py",
+      "old": "    output = _COLOUR.sub(\"\", stdout + stderr)\n",
+      "new": "    output = stdout + stderr\n",
+      "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_run.py"],
+      "expect": ["FAILED tests/test_run.py::test_a_coloured_failure_line_is_matched_as_plain_text"]
+    }
+  ]
+}

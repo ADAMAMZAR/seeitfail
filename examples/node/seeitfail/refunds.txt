@@ -1,0 +1,23 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: refunds.mjs
+cmd: node --test --test-reporter=tap refunds.test.mjs
+expect: not ok
+expect: a refund needs approval
+--- old
+if (!approved) {
+--- new
+if (false) {
+--- end
+
+=== a refund cannot exceed the payment
+file: refunds.mjs
+cmd: node --test --test-reporter=tap refunds.test.mjs
+expect: not ok
+expect: a refund cannot exceed the payment
+--- old
+if (amount > paid) {
+--- new
+if (amount > paid * 2) {
+--- end

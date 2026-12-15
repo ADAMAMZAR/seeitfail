@@ -1,0 +1,21 @@
+about: Refunds: who may make one, and how much.
+
+=== a refund needs approval
+file: refunds.py
+cmd: pytest tests/test_refunds.py
+expect: FAILED tests/test_refunds.py::test_refund_needs_approval
+--- old
+if not approved:
+--- new
+if False:
+--- end
+
+=== a refund cannot exceed the payment
+file: refunds.py
+cmd: pytest tests/test_refunds.py
+expect: FAILED tests/test_refunds.py::test_refund_capped_at_payment
+--- old
+if amount > paid:
+--- new
+if amount > paid * 2:
+--- end
