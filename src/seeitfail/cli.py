@@ -197,9 +197,11 @@ def _check(args: argparse.Namespace) -> int:
     several = len(specs) > 1
     total = stale = 0
     for one in specs:
+        # Once per spec: finding the path to show costs two lookups on disk.
+        prefix = f"{_shown(one.path)}: " if several else ""
         for mutation in one.mutations:
             total += 1
-            label = f"{_shown(one.path)}: {mutation.name}" if several else mutation.name
+            label = prefix + mutation.name
             problems = check.problems(mutation, one.root)
             if problems:
                 stale += 1

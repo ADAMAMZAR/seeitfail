@@ -68,15 +68,15 @@
     {
       "name": "a pytest test that is gone is not noticed",
       "file": "src/seeitfail/runners.py",
-      "old": "            if definition is None:\n                problems.append",
-      "new": "            if definition is None and False:\n                problems.append",
+      "old": "            if not found:\n                problems.append",
+      "new": "            if not found and False:\n                problems.append",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
       "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]
     },
     {
       "name": "a pytest test inherited from a base class is called gone",
       "file": "src/seeitfail/runners.py",
-      "old": "            if definition[\"bases\"]:",
+      "old": "            if has_bases:",
       "new": "            if False:",
       "cmd": ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_check.py"],
       "expect": ["FAILED tests/test_check.py::test_a_pytest_mutation_naming_a_test_that_is_gone_is_stale"]

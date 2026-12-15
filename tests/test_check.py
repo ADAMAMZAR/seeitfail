@@ -139,6 +139,26 @@ def test_a_go_mutation_naming_a_renamed_test_is_stale(tmp_path):
     assert runners.go_stale_names(mutation(cmd="pytest -q"), tmp_path) == []
 
 
+def test_a_test_file_edited_between_checks_is_read_again(tmp_path):
+    # Each version of a test file is read once; an edit makes a new version.
+    _go_package(tmp_path)
+    assert runners.go_stale_names(_go("--- FAIL: TestNow", run=None), tmp_path) == []
+    (tmp_path / "pkg" / "x_test.go").write_text("package pkg\n\nfunc TestLater(t *testing.T) {}\n")
+    assert runners.go_stale_names(_go("--- FAIL: TestNow", run=None), tmp_path) == [
+        'no test is named "TestNow"'
+    ]
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    source = tests / "test_limits.py"
+    source.write_text("def test_limit():\n    pass\n", encoding="utf-8")
+    expected = _pytest("FAILED tests/test_limits.py::test_limit")
+    assert runners.pytest_stale_names(expected, tmp_path) == []
+    source.write_text("def test_renamed_limit():\n    pass\n", encoding="utf-8")
+    assert runners.pytest_stale_names(expected, tmp_path) == [
+        'no test or class is named "test_limit" in tests/test_limits.py'
+    ]
+
+
 def test_check_finds_a_go_mutation_that_runs_no_test(tmp_path):
     root = guarded(tmp_path)
     _go_package(root)

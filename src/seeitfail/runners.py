@@ -269,7 +269,7 @@ def go_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
         name
         for folder in folders
         for path in folder.glob("*_test.go")
-        for name in _GO_TEST.findall(path.read_text(encoding="utf-8", errors="replace"))
+        for name in _go_test_names(path)
     }
     run = next((word.split("=", 1)[1] for word in found if word.startswith("-run=")), None)
     if run is None and "-run" in found and found.index("-run") + 1 < len(found):
@@ -301,13 +301,12 @@ def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
         if path is None:
             problems.append(f"no test file {relative}")
             continue
-        source = path.read_text(encoding="utf-8", errors="replace")
         for name in filter(None, match["rest"].split("::")):
-            definition = re.search(_PYTEST_DEFINITION.format(name=re.escape(name)), source, re.M)
-            if definition is None:
+            found, has_bases = _pytest_definition(path, name)
+            if not found:
                 problems.append(f'no test or class is named "{name}" in {relative}')
                 break
-            if definition["bases"]:
+            if has_bases:
                 # A class with base classes may inherit the test that follows.
                 break
     return problems
@@ -330,6 +329,42 @@ _DART_TEST = re.compile(
     r"(?<![\w$.])(?:test|testWidgets|blocTest|testGoldens)\s*(?:<[^()]*?>)?\s*\(\s*"
     rf"({_DART_LITERAL}(?:\s*{_DART_LITERAL})*)?"
 )
+
+
+def _go_test_names(path: pathlib.Path) -> frozenset[str]:
+    """The top-level tests a Go test file declares, each version of the file read once."""
+    stat = path.stat()
+    return _read_go_test_names(path, stat.st_mtime_ns, stat.st_size)
+
+
+@functools.cache
+def _read_go_test_names(path: pathlib.Path, _mtime: int, _size: int) -> frozenset[str]:
+    return frozenset(_GO_TEST.findall(path.read_text(encoding="utf-8", errors="replace")))
+
+
+def _pytest_definition(path: pathlib.Path, name: str) -> tuple[bool, bool]:
+    """Whether a pytest file defines [name], and whether it is a class with base classes.
+
+    Many mutations expect tests from the same few files, so each version of a
+    file is read once and each name looked up in it once.
+    """
+    stat = path.stat()
+    return _find_pytest_definition(path, stat.st_mtime_ns, stat.st_size, name)
+
+
+@functools.cache
+def _find_pytest_definition(
+    path: pathlib.Path, mtime: int, size: int, name: str
+) -> tuple[bool, bool]:
+    match = re.search(
+        _PYTEST_DEFINITION.format(name=re.escape(name)), _pytest_source(path, mtime, size), re.M
+    )
+    return match is not None, bool(match and match["bases"])
+
+
+@functools.cache
+def _pytest_source(path: pathlib.Path, _mtime: int, _size: int) -> str:
+    return path.read_text(encoding="utf-8", errors="replace")
 
 
 def _dart_test_names(path: pathlib.Path) -> frozenset[str] | None:

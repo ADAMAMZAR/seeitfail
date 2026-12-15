@@ -1,0 +1,41 @@
+{
+  "about": "check reads each version of a test file once, and never an old version.",
+  "mutations": [
+    {
+      "name": "a pytest test file's old version is used after an edit",
+      "file": "src/seeitfail/runners.py",
+      "old": "    return _find_pytest_definition(path, stat.st_mtime_ns, stat.st_size, name)",
+      "new": "    return _find_pytest_definition(path, 0, 0, name)",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_a_test_file_edited_between_checks_is_read_again"
+      ]
+    },
+    {
+      "name": "a Go test file's old version is used after an edit",
+      "file": "src/seeitfail/runners.py",
+      "old": "    return _read_go_test_names(path, stat.st_mtime_ns, stat.st_size)",
+      "new": "    return _read_go_test_names(path, 0, 0)",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_a_test_file_edited_between_checks_is_read_again"
+      ]
+    }
+  ]
+}

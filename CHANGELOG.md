@@ -4,6 +4,9 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail check` is about twice as fast on a large set of specs: each
+  spec's path is worked out once rather than once per mutation, and each
+  version of a pytest or Go test file is read once.
 - A file that something else saves while its mutation runs (an editor, a
   formatter, another program) is no longer written over when seeitfail puts
   the original back: it is left as it is, the original stays in the temp
