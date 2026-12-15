@@ -38,10 +38,10 @@
       ]
     },
     {
-      "name": "the action pinned to an old release",
-      "file": "README.md",
-      "old": "- uses: Marshal-GG/seeitfail@v2026.12.2",
-      "new": "- uses: Marshal-GG/seeitfail@v2026.12.0",
+      "name": "a new release the pins have not caught up with",
+      "file": "CHANGELOG.md",
+      "old": "## Unreleased\n\n",
+      "new": "## Unreleased\n\n## 2099.1.0 (2099-01-01)\n\n",
       "cmd": [
         "python",
         "-m",
