@@ -1,5 +1,5 @@
 name: seeitfail
-description: Check that your tests fail when the code breaks.
+description: Mutation testing you control. Break your code on purpose and prove the right test fails.
 branding:
   icon: check-circle
   color: red

@@ -24,6 +24,42 @@ def test_several_specs_are_run_and_summed_up(tmp_path, capsys):
     assert out.rstrip().endswith("1 of 2 caught")
 
 
+def test_run_colours_its_verdicts_when_asked(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    root = guarded(tmp_path)
+    path = write_spec(
+        root / "a.json", mutation("limit"), mutation("other", "other = 1", "other = 2")
+    )
+
+    assert cli.main(["run", str(path), "--root", str(root)]) == 1
+
+    out = capsys.readouterr().out
+    assert "\x1b[32mCAUGHT\x1b[0m limit" in out
+    assert "\x1b[1;31mMISSED\x1b[0m other" in out
+    assert out.rstrip().endswith("\x1b[1;31m1 of 2 caught\x1b[0m")
+
+
+def test_run_output_that_is_not_a_terminal_stays_plain(tmp_path, capsys):
+    root = guarded(tmp_path)
+    path = write_spec(root / "a.json", mutation("limit"))
+
+    assert cli.main(["run", str(path), "--root", str(root)]) == 0
+
+    assert "\x1b[" not in capsys.readouterr().out
+
+
+def test_check_colours_a_stale_mutation_when_asked(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    root = guarded(tmp_path)
+    path = write_spec(root / "a.json", mutation("gone", "not in the file", "x"))
+
+    assert cli.main(["check", str(path), "--root", str(root)]) == 1
+
+    out = capsys.readouterr().out
+    assert "\x1b[33mSTALE\x1b[0m gone" in out
+    assert "\x1b[1;31m0 of 1 mutation up to date\x1b[0m" in out
+
+
 def test_only_runs_the_mutations_it_names(tmp_path, capsys):
     root = guarded(tmp_path)
     path = write_spec(

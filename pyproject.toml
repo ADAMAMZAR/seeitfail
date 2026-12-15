@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "seeitfail"
 dynamic = ["version"]
-description = "Check that your tests fail when the code breaks."
+description = "Mutation testing you control: break your code on purpose and prove the right test fails."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

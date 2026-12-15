@@ -13,7 +13,7 @@ import pathlib
 import sys
 from collections.abc import Sequence
 
-from seeitfail import __version__, check, find, process, run, spec
+from seeitfail import __version__, check, colour, find, process, run, spec
 from seeitfail.edit import RestoreError
 from seeitfail.spec import Spec, SpecError
 
@@ -160,6 +160,7 @@ def _run(args: argparse.Namespace) -> int:
     if args.low_priority:
         process.lower_priority()
 
+    paint = colour.for_stream(sys.stdout)
     several = len(specs) > 1
     results: list[tuple[Spec, list[run.Verdict]]] = []
     with process.interrupted_by_sigterm():
@@ -171,7 +172,7 @@ def _run(args: argparse.Namespace) -> int:
             verdicts = run.run_spec(
                 one,
                 baseline=not args.no_baseline,
-                report=lambda line, indent=indent: print(indent + line, flush=True),
+                report=lambda line, indent=indent: print(indent + paint.line(line), flush=True),
             )
             results.append((one, verdicts))
 
@@ -179,18 +180,20 @@ def _run(args: argparse.Namespace) -> int:
     if several:
         width = max(len(_shown(one.path)) for one, _ in results)
         for one, verdicts in results:
-            print(f"{_shown(one.path).ljust(width)}  {_caught(verdicts)}")
+            shown = paint.count(_caught(verdicts), _all_caught(verdicts))
+            print(f"{_shown(one.path).ljust(width)}  {shown}")
             for verdict in verdicts:
                 if verdict.kind != run.CAUGHT:
-                    print(f"    {verdict}")
+                    print(f"    {paint.line(str(verdict))}")
         print()
     every = [verdict for _, verdicts in results for verdict in verdicts]
-    print(_caught(every))
+    print(paint.count(_caught(every), _all_caught(every)))
     return 0 if all(verdict.kind == run.CAUGHT for verdict in every) else 1
 
 
 def _check(args: argparse.Namespace) -> int:
     specs = _load(args)
+    paint = colour.for_stream(sys.stdout)
     several = len(specs) > 1
     total = stale = 0
     for one in specs:
@@ -200,12 +203,12 @@ def _check(args: argparse.Namespace) -> int:
             problems = check.problems(mutation, one.root)
             if problems:
                 stale += 1
-                print(f"STALE {label}: {'; '.join(problems)}")
+                print(paint.line(f"STALE {label}: {'; '.join(problems)}"))
             elif args.verbose:
                 print(f"ok {label}")
     if stale or args.verbose:
         print()
-    print(f"{total - stale} of {_count(total, 'mutation')} up to date")
+    print(paint.count(f"{total - stale} of {_count(total, 'mutation')} up to date", not stale))
     return 1 if stale else 0
 
 
@@ -261,6 +264,10 @@ def _caught(verdicts: list[run.Verdict]) -> str:
     counted = [verdict for verdict in verdicts if verdict.kind != run.UNRESTORED]
     caught = sum(verdict.kind == run.CAUGHT for verdict in counted)
     return f"{caught} of {len(counted)} caught"
+
+
+def _all_caught(verdicts: list[run.Verdict]) -> bool:
+    return all(verdict.kind == run.CAUGHT for verdict in verdicts)
 
 
 def _count(number: int, noun: str) -> str:

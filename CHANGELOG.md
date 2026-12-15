@@ -4,6 +4,14 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+## 2026.12.1 (2026-12-15)
+
+- Verdicts in colour in a terminal: CAUGHT green, MISSED and UNRESTORED red,
+  WRONG REASON, SKIP and STALE yellow, and the closing count green when
+  everything was caught and red when anything was not.  `NO_COLOR` keeps
+  the output plain; `FORCE_COLOR` colours it when it is not a terminal.
+- The README opens with a recording of a real run.
+
 ## 2026.12.0 (2026-12-15)
 
 The first release.

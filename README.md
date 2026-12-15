@@ -109,6 +109,8 @@ well together: [how to use both](docs/00_overview/02_compared_with_mutation_test
 
 Each command first runs once on the untouched code, so a test that was already failing can never
 count as a catch.
+In a terminal, each verdict comes in its colour: CAUGHT green, MISSED red. `NO_COLOR` keeps the
+output plain, and `FORCE_COLOR` colours it anywhere.
 
 ## Commands
 

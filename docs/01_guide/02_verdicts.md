@@ -12,6 +12,11 @@ restored: `pytest tests/test_refunds.py` passes again
 
 It exits with status 0 only when every mutation was caught.
 
+In a terminal, each verdict comes in its colour: CAUGHT green, MISSED and
+UNRESTORED red, WRONG REASON and SKIP yellow, and the count green when
+everything was caught. Output sent to a file or another program stays plain.
+`NO_COLOR` keeps it plain everywhere, and `FORCE_COLOR` colours it anywhere.
+
 ## CAUGHT
 
 The command failed, and its output shows every `expect` text. The test noticed

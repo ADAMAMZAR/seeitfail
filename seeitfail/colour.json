@@ -1,0 +1,275 @@
+{
+  "about": "Colour: only for a terminal, never against NO_COLOR, and only on the words that matter.",
+  "mutations": [
+    {
+      "name": "NO_COLOR is ignored",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if environ.get(\"NO_COLOR\"):\n        return False",
+      "new": "    if False:\n        return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_no_color_keeps_a_terminal_plain"
+      ]
+    },
+    {
+      "name": "FORCE_COLOR is ignored",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if environ.get(\"FORCE_COLOR\"):\n        return True",
+      "new": "    if False:\n        return True",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_force_color_colours_output_that_is_not_a_terminal"
+      ]
+    },
+    {
+      "name": "a dumb terminal gets colour",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if environ.get(\"TERM\") == \"dumb\":",
+      "new": "    if False:",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_dumb_terminal_stays_plain"
+      ]
+    },
+    {
+      "name": "output that is not a terminal gets colour",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if not (isatty and isatty()):\n        return False",
+      "new": "    if False:\n        return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_output_that_is_not_a_terminal_stays_plain"
+      ]
+    },
+    {
+      "name": "a Windows console is never asked for colour",
+      "file": "src/seeitfail/colour.py",
+      "old": "    return not windows or _windows_console_ready(stream)",
+      "new": "    return not windows",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_windows_console_is_asked_for_colour"
+      ]
+    },
+    {
+      "name": "a Windows console already reading colour is asked again",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if mode.value & _VIRTUAL_TERMINAL:\n        return True",
+      "new": "    if False:\n        return True",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_windows_console_already_reading_colour_is_left_alone"
+      ]
+    },
+    {
+      "name": "a Windows console that refuses colour gets it anyway",
+      "file": "src/seeitfail/colour.py",
+      "old": "    return bool(kernel32.SetConsoleMode(handle, mode.value | _VIRTUAL_TERMINAL))",
+      "new": "    kernel32.SetConsoleMode(handle, mode.value | _VIRTUAL_TERMINAL)\n    return True",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_windows_console_that_refuses_stays_plain"
+      ]
+    },
+    {
+      "name": "a Windows stream that is not a console gets colour",
+      "file": "src/seeitfail/colour.py",
+      "old": "    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):\n        return False",
+      "new": "    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)) and False:\n        return False",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_windows_stream_that_is_not_a_console_stays_plain"
+      ]
+    },
+    {
+      "name": "a Windows stream without a handle ends the run",
+      "file": "src/seeitfail/colour.py",
+      "old": "    except (AttributeError, ImportError, OSError, ValueError):",
+      "new": "    except (AttributeError, ImportError, ValueError):",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_windows_stream_without_a_handle_stays_plain"
+      ]
+    },
+    {
+      "name": "a verdict's word is left plain",
+      "file": "src/seeitfail/colour.py",
+      "old": "                return _paint(word, code) + text[len(word) :]",
+      "new": "                return text",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_each_verdict_word_gets_its_colour"
+      ]
+    },
+    {
+      "name": "a word that only begins like a verdict is coloured",
+      "file": "src/seeitfail/colour.py",
+      "old": "            if text == word or text.startswith((word + \" \", word + \":\")):",
+      "new": "            if text.startswith(word):",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_only_a_verdict_word_at_the_start_is_coloured"
+      ]
+    },
+    {
+      "name": "the count is green even when something was missed",
+      "file": "src/seeitfail/colour.py",
+      "old": "        return _paint(text, GREEN if good else RED)",
+      "new": "        return _paint(text, GREEN)",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_the_count_is_green_only_when_everything_was_caught"
+      ]
+    },
+    {
+      "name": "a palette that is off still colours a verdict",
+      "file": "src/seeitfail/colour.py",
+      "old": "        if not self.on:\n            return text\n        for word, code in _WORDS.items():",
+      "new": "        for word, code in _WORDS.items():",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_colour.py"
+      ],
+      "expect": [
+        "FAILED tests/test_colour.py::test_a_palette_that_is_off_changes_nothing"
+      ]
+    },
+    {
+      "name": "run never colours its output",
+      "file": "src/seeitfail/cli.py",
+      "old": "    paint = colour.for_stream(sys.stdout)\n    several = len(specs) > 1\n    results:",
+      "new": "    paint = colour.Palette(on=False)\n    several = len(specs) > 1\n    results:",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_cli.py"
+      ],
+      "expect": [
+        "FAILED tests/test_cli.py::test_run_colours_its_verdicts_when_asked"
+      ]
+    },
+    {
+      "name": "check never colours its output",
+      "file": "src/seeitfail/cli.py",
+      "old": "    paint = colour.for_stream(sys.stdout)\n    several = len(specs) > 1\n    total = stale = 0",
+      "new": "    paint = colour.Palette(on=False)\n    several = len(specs) > 1\n    total = stale = 0",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_cli.py"
+      ],
+      "expect": [
+        "FAILED tests/test_cli.py::test_check_colours_a_stale_mutation_when_asked"
+      ]
+    }
+  ]
+}
