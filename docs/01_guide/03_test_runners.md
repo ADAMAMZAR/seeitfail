@@ -168,6 +168,18 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]
 - A C# compiler error such as `error CS0029:` is reported as a compile error,
   not a failing test.
 
+## Swift
+
+```text
+cmd: swift test
+expect: Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).
+```
+
+- XCTest reports a failing case with `Test Case '<name>' failed (<duration>).`
+- Swift Testing reports a failing test with `✘ Test <name> failed after <duration>.`
+- When the package cannot be compiled, SwiftPM reports
+  `error: emit-module command failed with exit code 1`.
+
 ## Anything else
 
 Any other command works too, such as `npm test` or a script of

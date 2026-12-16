@@ -27,6 +27,7 @@ NAMES = {
     runners.GRADLE: "Gradle",
     runners.MAVEN: "Maven",
     runners.DOTNET: ".NET",
+    runners.SWIFT: "Swift",
 }
 
 

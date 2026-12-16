@@ -32,6 +32,7 @@ CARGO = "cargo test"
 RSPEC = "rspec"
 MAVEN = "maven"
 DOTNET = "dotnet test"
+SWIFT = "swift test"
 
 # Where Gradle and Maven write their JUnit XML reports, below the folder they run in.
 GRADLE_REPORTS = "**/build/test-results/**/*.xml"
@@ -43,6 +44,9 @@ DEFAULT_REPORTS: dict[str, str] = {
 
 # Node's test runner marks a failing test's line with one of these.
 FAILURE_MARKERS = ("not ok", "✖")
+
+_SWIFT_XCTEST_FAILURE = re.compile(r"^\s*Test Case '.+' failed \([^)]+\)\.$")
+_SWIFT_TESTING_FAILURE = re.compile(r"^\s*✘ Test .+ failed after .+\.$")
 
 # A line that reports a failing test, for each runner.
 _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
@@ -56,6 +60,10 @@ _FAILURE_LINE: dict[str, Callable[[str], bool]] = {
     CARGO: lambda line: line.lstrip().startswith("test ") and line.rstrip().endswith(" ... FAILED"),
     RSPEC: lambda line: line.lstrip().startswith("rspec ") and " # " in line,
     DOTNET: lambda line: re.match(r"^\s*Failed .+ \[[^\]]+\]$", line) is not None,
+    SWIFT: lambda line: (
+        _SWIFT_XCTEST_FAILURE.match(line) is not None
+        or _SWIFT_TESTING_FAILURE.match(line) is not None
+    ),
 }
 
 # What a runner prints when the code did not compile, so that no test ran.
@@ -71,6 +79,7 @@ _COMPILE_ERROR = {
     RSPEC: re.compile(r"An error occurred while loading"),
     MAVEN: re.compile(r"COMPILATION ERROR"),
     DOTNET: re.compile(r"\berror CS\d+:"),
+    SWIFT: re.compile(r"error: (?:emit-module command failed|compile command failed)"),
 }
 
 
@@ -156,6 +165,8 @@ def kind(cmd: str | Sequence[str]) -> str:
         return CARGO
     if "test" in programs and "dotnet" in programs:
         return DOTNET
+    if "test" in programs and "swift" in programs:
+        return SWIFT
     if "rspec" in programs:
         return RSPEC
     if programs & {"mvn", "mvnw"}:

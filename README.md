@@ -149,6 +149,7 @@ seeitfail can run any command. For these, it also knows how a failing test is re
 - flutter test and dart test
 - Gradle and Maven, and anything else that writes JUnit XML reports
 - .NET
+- Swift (swift test)
 
 ## Documentation
 
