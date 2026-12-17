@@ -4,13 +4,17 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
-- Two more test runners: dotnet test, and swift test (XCTest and Swift
-  Testing). A CAUGHT names the test that caught the break, and code that
-  does not compile is reported as a compile error, not a failing test.
+- Three more test runners: dotnet test, swift test (XCTest and Swift
+  Testing), and python -m unittest. A CAUGHT names the test that caught
+  the break, and code that does not compile, or a test module that does
+  not import, is reported as a compile error, not a failing test.
 - `seeitfail check` finds a cargo test spec whose expected test is gone,
   from the `#[test]` functions in the crate's `src/` and `tests/`, and a
   Jest or Vitest spec whose expected test is gone, from the test files the
   command names, without running them.
+- `seeitfail check` reads a pytest expect whose file name holds a space,
+  or that names an absolute Windows path. It used to skip one, and call
+  the mutation up to date after its test was gone.
 
 ## 2026.12.3 (2026-12-15)
 
