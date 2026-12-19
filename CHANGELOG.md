@@ -6,14 +6,17 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 - Four more test runners: dotnet test, swift test (XCTest and Swift
   Testing), python -m unittest and PHPUnit. A CAUGHT names the test that
-  caught the break, and code that does not compile, or a test module that
-  does not load, is reported as a compile error, not a failing test.
+  caught the break, a PHPUnit test that takes its data from a provider
+  included, and code that does not compile, or a test module that does
+  not load, is reported as a compile error, not a failing test.
 - `seeitfail check` finds a spec whose expected test is gone, without
   running anything, for more runners: cargo test, from the `#[test]`
   functions in the crate's `src/` and `tests/`; Jest, Vitest and node
   --test, from the test files the command names; Gradle and Maven, from the
   `@Test` methods of the Java and Kotlin tests; and RSpec, whose expected
-  example may also have moved to another line.
+  example may also have moved to another line. An RSpec file may hold
+  one-line `let`, `let!` and `subject` helpers and simple `before`,
+  `after` and `around` blocks; a file `check` cannot follow is skipped.
 - `seeitfail check` reads a pytest expect whose file name holds a space,
   or that names an absolute Windows path. It used to skip one, and call
   the mutation up to date after its test was gone.
