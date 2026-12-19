@@ -4,17 +4,23 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
-- Three more test runners: dotnet test, swift test (XCTest and Swift
-  Testing), and python -m unittest. A CAUGHT names the test that caught
-  the break, and code that does not compile, or a test module that does
-  not import, is reported as a compile error, not a failing test.
-- `seeitfail check` finds a cargo test spec whose expected test is gone,
-  from the `#[test]` functions in the crate's `src/` and `tests/`, and a
-  Jest or Vitest spec whose expected test is gone, from the test files the
-  command names, without running them.
+- Four more test runners: dotnet test, swift test (XCTest and Swift
+  Testing), python -m unittest and PHPUnit. A CAUGHT names the test that
+  caught the break, and code that does not compile, or a test module that
+  does not load, is reported as a compile error, not a failing test.
+- `seeitfail check` finds a spec whose expected test is gone, without
+  running anything, for more runners: cargo test, from the `#[test]`
+  functions in the crate's `src/` and `tests/`; Jest, Vitest and node
+  --test, from the test files the command names; Gradle and Maven, from the
+  `@Test` methods of the Java and Kotlin tests; and RSpec, whose expected
+  example may also have moved to another line.
 - `seeitfail check` reads a pytest expect whose file name holds a space,
   or that names an absolute Windows path. It used to skip one, and call
   the mutation up to date after its test was gone.
+- `FORCE_COLOR=0` asks for plain output; any other value still forces
+  colour.
+- A test whose own failure message says "command not found" is judged on
+  its failure, no longer taken for a command that never started.
 
 ## 2026.12.3 (2026-12-15)
 
