@@ -4,6 +4,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+## 2026.12.4 (2026-12-19)
+
 - Four more test runners: dotnet test, swift test (XCTest and Swift
   Testing), python -m unittest and PHPUnit. A CAUGHT names the test that
   caught the break, a PHPUnit test that takes its data from a provider
