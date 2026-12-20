@@ -4,6 +4,8 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail check` finds a PHPUnit spec whose expected test is gone, from
+  the test files the command names.
 - `seeitfail check` finds a python -m unittest spec whose expected test is
   gone, from the test modules the command names.
 - `seeitfail check` warns when an `expect` includes a test duration from Go,
