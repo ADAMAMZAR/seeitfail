@@ -537,6 +537,75 @@ def pytest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     return problems
 
 
+def unittest_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
+    """Each ``FAIL: <test>`` or ``ERROR: <test>`` a ``python -m unittest`` mutation expects
+    that no ``def`` in the modules it names declares.
+
+    Only what can be read for certain is checked: a command that names no
+    module runs discovery, a module that is not a file may be a package or an
+    installed one, and a class with another base may inherit the method.
+    """
+    if kind(mutation.cmd) != UNITTEST:
+        return []
+    found = words(mutation.cmd)
+    names = [match[1] for text in mutation.expect if (match := _UNITTEST_EXPECT.match(text))]
+    if not names:
+        return []
+    modules = []
+    arguments = iter(found[3:])
+    for word in arguments:
+        if word in _UNITTEST_VALUE_OPTIONS:
+            next(arguments, None)
+        elif word == "discover":
+            return []
+        elif not word.startswith("-"):
+            modules.append(word)
+    if not modules:
+        return []
+    cwd = _cwd(mutation, root, found)
+    files = []
+    for module in modules:
+        path = _unittest_module_file(cwd, module)
+        if path is None or _inherits_beyond_test_case(path):
+            return []
+        files.append(path)
+    shown = ", ".join(_shown(path, root) for path in files)
+    return [
+        f'no test is named "{name}" in {shown}'
+        for name in dict.fromkeys(names)
+        if not any(_pytest_definition(path, name)[0] for path in files)
+    ]
+
+
+def _unittest_module_file(cwd: pathlib.Path, module: str) -> pathlib.Path | None:
+    """The file of a unittest name such as ``tests.test_refunds.Refunds.test_x``, or a path."""
+    if module.endswith(".py"):
+        path = cwd / module
+        return path if path.is_file() else None
+    parts = module.split(".")
+    for end in range(len(parts), 0, -1):
+        path = cwd.joinpath(*parts[:end]).with_suffix(".py")
+        if path.is_file():
+            return path
+    return None
+
+
+def _inherits_beyond_test_case(path: pathlib.Path) -> bool:
+    """Whether a class in [path] has a base other than ``TestCase``, which may supply tests."""
+    stat = path.stat()
+    source = _pytest_source(path, stat.st_mtime_ns, stat.st_size)
+    for bases in _PYTHON_CLASS_BASES.findall(source):
+        if any(base.strip() not in _TEST_CASE for base in bases.split(",") if base.strip()):
+            return True
+    return False
+
+
+_UNITTEST_EXPECT = re.compile(r"(?:FAIL|ERROR): (\w+)")
+_UNITTEST_VALUE_OPTIONS = frozenset({"-k", "--durations"})
+_PYTHON_CLASS_BASES = re.compile(r"^[ \t]*class[ \t]+\w+[ \t]*\(([^)]*)\)", re.M)
+_TEST_CASE = frozenset({"TestCase", "unittest.TestCase"})
+
+
 def js_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     """The Jest or Vitest failure names that explicit test files no longer declare."""
     runner = kind(mutation.cmd)

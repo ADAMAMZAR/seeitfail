@@ -697,3 +697,89 @@ def test_node_name_check_skips_ambiguous_calls_and_paths(tmp_path):
     assert check.problems(mutation(cmd=explicit, expect=("not ok", "old title")), root) == [
         'no test is named "old title"'
     ]
+
+
+def _unittest(cmd: str, *expect: str, cwd: str = ""):
+    return mutation(cmd=cmd, expect=expect, cwd=cwd)
+
+
+def test_check_finds_a_unittest_test_that_is_gone(tmp_path, monkeypatch):
+    root = guarded(tmp_path)
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("check must not execute unittest")
+
+    monkeypatch.setattr("subprocess.Popen", must_not_run)
+    tests = root / "tests"
+    tests.mkdir()
+    (tests / "test_refunds.py").write_text(
+        "import unittest\n\n"
+        "class Refunds(unittest.TestCase):\n"
+        "    def test_needs_approval(self):\n        pass\n\n"
+        "    async def test_async_refund(self):\n        pass\n",
+        encoding="utf-8",
+    )
+    for cmd in (
+        "python -m unittest tests.test_refunds",
+        "python -m unittest -v tests/test_refunds.py",
+        "python3 -m unittest -k approval tests.test_refunds.Refunds.test_needs_approval",
+    ):
+        for current in (
+            "FAIL: test_needs_approval",
+            "FAIL: test_needs_approval (tests.test_refunds.Refunds.test_needs_approval)",
+            "ERROR: test_async_refund",
+            "AssertionError: 4 != 3",
+        ):
+            assert check.problems(_unittest(cmd, current), root) == [], (cmd, current)
+        assert check.problems(_unittest(cmd, "FAIL: test_gone"), root) == [
+            'no test is named "test_gone" in tests/test_refunds.py'
+        ], cmd
+    assert check.problems(
+        _unittest("python -m unittest tests.test_refunds", "ERROR: test_gone", "FAIL: test_gone"),
+        root,
+    ) == ['no test is named "test_gone" in tests/test_refunds.py']
+
+
+def test_unittest_names_follow_the_command_folder(tmp_path):
+    (tmp_path / "backend" / "tests").mkdir(parents=True)
+    (tmp_path / "backend" / "tests" / "test_x.py").write_text(
+        "import unittest\n\nclass X(unittest.TestCase):\n    def test_y(self):\n        pass\n",
+        encoding="utf-8",
+    )
+    cmd = "python -m unittest tests.test_x"
+    assert (
+        runners.unittest_stale_names(_unittest(cmd, "FAIL: test_y", cwd="backend"), tmp_path) == []
+    )
+    assert runners.unittest_stale_names(
+        _unittest(cmd, "FAIL: test_z", cwd="backend"), tmp_path
+    ) == ['no test is named "test_z" in backend/tests/test_x.py']
+
+
+def test_unittest_name_check_skips_what_it_cannot_resolve(tmp_path):
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_mixed.py").write_text(
+        "import unittest\n\nclass Base:\n    def test_inherited(self):\n        pass\n\n"
+        "class Mixed(Base, unittest.TestCase):\n    pass\n",
+        encoding="utf-8",
+    )
+    (tests / "test_plain.py").write_text(
+        "from unittest import TestCase\n\n"
+        "class Plain(TestCase):\n    def test_here(self):\n        pass\n",
+        encoding="utf-8",
+    )
+    gone = "FAIL: test_gone"
+    for cmd in (
+        "python -m unittest",
+        "python -m unittest -v",
+        "python -m unittest discover -s tests",
+        "python -m unittest tests.test_missing",
+        "python -m unittest tests/test_missing.py",
+        "python -m unittest tests.test_mixed",
+        "python -m unittest tests.test_plain tests.test_mixed",
+        "python -m pytest tests/test_plain.py",
+    ):
+        assert runners.unittest_stale_names(_unittest(cmd, gone), tmp_path) == [], cmd
+    assert runners.unittest_stale_names(
+        _unittest("python -m unittest tests.test_plain", gone), tmp_path
+    ) == ['no test is named "test_gone" in tests/test_plain.py']

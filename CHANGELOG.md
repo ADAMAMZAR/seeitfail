@@ -4,6 +4,9 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 ## Unreleased
 
+- `seeitfail check` finds a python -m unittest spec whose expected test is
+  gone, from the modules the command names, without running anything.
+
 ## 2026.12.4 (2026-12-19)
 
 - Four more test runners: dotnet test, swift test (XCTest and Swift

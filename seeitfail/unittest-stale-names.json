@@ -1,0 +1,23 @@
+{
+  "about": "python -m unittest tests whose expected failures have been renamed or removed.",
+  "mutations": [
+    {
+      "name": "a renamed unittest test is not reported as stale",
+      "file": "src/seeitfail/check.py",
+      "old": "        + runners.unittest_stale_names(mutation, root)\n",
+      "new": "",
+      "cmd": [
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/test_check.py::test_check_finds_a_unittest_test_that_is_gone"
+      ],
+      "expect": [
+        "FAILED tests/test_check.py::test_check_finds_a_unittest_test_that_is_gone"
+      ]
+    }
+  ]
+}
