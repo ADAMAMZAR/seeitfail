@@ -7,7 +7,9 @@ running anything, that the tests a spec expects still exist.
 
 seeitfail recognises the runner from the command, so `pytest`,
 `python -m pytest` and a path to `pytest.exe` are all pytest. Each example
-below shows a mutation's `cmd` and `expect` lines.
+below shows a mutation's `cmd` and `expect` lines. An `expect` text must
+appear in the output exactly as written, so leave out anything that changes
+from run to run, such as a test's duration.
 
 ## pytest
 
@@ -202,7 +204,7 @@ expect: needsApproval
 
 ```text
 cmd: dotnet test
-expect: Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]
+expect: Failed Refunds.Tests.RefundTest.NeedsApproval
 ```
 
 - `dotnet test` prints `Failed <test name> [<duration>]` for each failing test.
@@ -214,7 +216,7 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval [137 ms]
 
 ```text
 cmd: swift test
-expect: Test Case 'RefundTests.testNeedsApproval' failed (0.001 seconds).
+expect: Test Case 'RefundTests.testNeedsApproval' failed
 ```
 
 - XCTest reports a failing case with `Test Case '<name>' failed (<duration>).`
