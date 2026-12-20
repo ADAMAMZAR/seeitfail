@@ -216,6 +216,12 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval
   The summary starts with `Failed!` and is not a test failure line.
 - A C# compiler error such as `error CS0029:` is reported as a compile error,
   not a failing test.
+- `seeitfail check` reads the `.cs` files of the project the command tests
+  (the spec's folder, or the folder or `.csproj` the command names) and reports
+  an expected test that no class of that name in that namespace declares with
+  `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` or `[TestMethod]`. It checks
+  nothing for a solution, a nested class, a class with a base class, or a
+  `partial` class that lacks the method.
 
 ## swift test
 
