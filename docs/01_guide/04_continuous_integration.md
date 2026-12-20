@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Marshal-GG/seeitfail@v2026.12.4
+      - uses: Marshal-GG/seeitfail@v2026.12.5
         with:
           command: check
 ```
@@ -36,7 +36,7 @@ runners already have.
 ```yaml
 repos:
   - repo: https://github.com/Marshal-GG/seeitfail
-    rev: v2026.12.4
+    rev: v2026.12.5
     hooks:
       - id: seeitfail-check
 ```
