@@ -245,7 +245,7 @@ expect: Tests\RefundTest::testNeedsApproval
   expected method that none of them declares as a test: a `test...` method, or
   one marked `#[Test]` or `@test`. It checks nothing for a folder, a
   `--filter`, a file it cannot find, or a class that extends another test
-  class, which may inherit the method.
+  class or uses a trait, which may supply the method.
 - A syntax error (`ParseError:`) or a fatal error (`Fatal error:`) is
   reported as a compile error, not a failing test.
 - PHPUnit can also write JUnit XML reports with `--log-junit report.xml`.

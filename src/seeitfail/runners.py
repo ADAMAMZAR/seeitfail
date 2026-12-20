@@ -670,10 +670,10 @@ def phpunit_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
 
     Only a command that names its test files is checked.  A folder, no file
     at all, a ``--filter``, a file that cannot be found, and a test class
-    that extends another test class, which may inherit the method, are all
-    skipped: a name missing from the files read then proves nothing, and the
-    check never reports a test that exists.  PHP method names ignore case,
-    so names are compared without it.
+    that extends another test class or uses a trait, either of which may
+    supply the method, are all skipped: a name missing from the files read
+    then proves nothing, and the check never reports a test that exists.
+    PHP method names ignore case, so names are compared without it.
     """
     if kind(mutation.cmd) != PHPUNIT:
         return []
@@ -714,6 +714,9 @@ def phpunit_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
             base.lstrip("\\") not in _PHPUNIT_TEST_CASE for base in _PHP_EXTENDS.findall(source)
         ):
             return []
+        body = _PHP_CLASS_BODY.search(source)
+        if body and _PHP_TRAIT_USE.search(source, body.end()):
+            return []
         sources.append(source)
     declared = {
         name.casefold()
@@ -750,6 +753,9 @@ _PHPUNIT_VALUE_OPTIONS = frozenset(
 )
 _PHPUNIT_TEST_CASE = frozenset({"TestCase", "PHPUnit\\Framework\\TestCase"})
 _PHP_EXTENDS = re.compile(r"\bclass\s+\w+\s+extends\s+([\w\\]+)")
+# A ``use`` inside a class body brings in a trait; the imports above the class are not read.
+_PHP_CLASS_BODY = re.compile(r"\bclass\s+\w+[^{]*\{")
+_PHP_TRAIT_USE = re.compile(r"^\s*use\s+\\?\w", re.M)
 _PHP_TEST_METHOD = re.compile(r"\bfunction\s+(test\w*)\s*\(", re.I)
 _PHP_MARKED_TEST = re.compile(
     r"(?:#\[[^\]]*\bTest\b[^\]]*\]|@test\b)[^{;]*?\bfunction\s+(\w+)\s*\(", re.S

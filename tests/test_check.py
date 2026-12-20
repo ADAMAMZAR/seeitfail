@@ -922,6 +922,11 @@ def test_phpunit_name_check_skips_what_it_cannot_resolve(tmp_path):
     (tests / "InheritedTest.php").write_text(
         "<?php\nfinal class InheritedTest extends BaseRefundTest\n{\n}\n", encoding="utf-8"
     )
+    (tests / "TraitTest.php").write_text(
+        "<?php\nuse PHPUnit\\Framework\\TestCase;\n\n"
+        "final class TraitTest extends TestCase\n{\n    use RefundChecks;\n}\n",
+        encoding="utf-8",
+    )
     gone = "Tests\\RefundTest::testGone"
     for cmd in (
         "vendor/bin/phpunit",
@@ -931,6 +936,7 @@ def test_phpunit_name_check_skips_what_it_cannot_resolve(tmp_path):
         "vendor/bin/phpunit tests/MovedTest.php",
         "vendor/bin/phpunit tests/InheritedTest.php",
         "vendor/bin/phpunit tests/RefundTest.php tests/InheritedTest.php",
+        "vendor/bin/phpunit tests/TraitTest.php",
         "python -m pytest tests/RefundTest.php",
     ):
         assert runners.phpunit_stale_names(_phpunit(cmd, gone), tmp_path) == [], cmd
