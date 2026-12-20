@@ -876,6 +876,24 @@ _NUNIT_TEST_FILE = """namespace Shop.Tests {
 """
 
 
+_PRIMARY_TEST_FILE = """namespace Refunds.Tests;
+
+public class PrimaryTest(Database db) : IClassFixture<Database>
+{
+    [Fact]
+    public void Connects() { }
+
+    [Theory]
+    [InlineData(new[] { 1, 2 })]
+    public void Sums(int[] values) { }
+
+    [Theory]
+    [InlineData("a]b")]
+    public void Parses(string text) { }
+}
+"""
+
+
 def _dotnet(cmd: str, *expect: str, cwd: str = ""):
     return mutation(cmd=cmd, expect=expect, cwd=cwd)
 
@@ -886,6 +904,7 @@ def _dotnet_project(root, folder: str = "tests/Refunds.Tests"):
     (project / "Refunds.Tests.csproj").write_text("<Project />\n", encoding="utf-8")
     (project / "RefundTest.cs").write_text(_XUNIT_TEST_FILE, encoding="utf-8")
     (project / "CartTests.cs").write_text(_NUNIT_TEST_FILE, encoding="utf-8")
+    (project / "PrimaryTest.cs").write_text(_PRIMARY_TEST_FILE, encoding="utf-8")
     (project / "obj").mkdir()
     (project / "obj" / "Stale.cs").write_text(
         "namespace Refunds.Tests;\npublic class RefundTest { [Fact] public void Gone() { } }\n",
@@ -911,6 +930,9 @@ def test_check_finds_a_dotnet_test_that_is_gone(tmp_path, monkeypatch):
             "Failed Refunds.Tests.RefundTest.AllowsSmall(amount: 1)",
             "Failed Shop.Tests.CartTests.Adds",
             "Failed Shop.Tests.CartTests.Sums(1,2)",
+            "Failed Refunds.Tests.PrimaryTest.Connects",
+            "Failed Refunds.Tests.PrimaryTest.Sums",
+            "Failed Refunds.Tests.PrimaryTest.Parses",
             "Assert.Equal() Failure",
         ):
             assert check.problems(_dotnet(cmd, current), root) == [], (cmd, current)
@@ -946,12 +968,20 @@ def test_dotnet_name_check_skips_what_it_cannot_resolve(tmp_path):
         "public partial class PartialTest { [Fact] public void Here() { } }\n",
         encoding="utf-8",
     )
+    (project / "Named.cs").write_text(
+        "namespace Refunds.Tests;\n"
+        "public class NamedTest\n{\n"
+        '    [Fact(DisplayName = "Refund.approval needs a manager")]\n'
+        "    public void NeedsApproval() { }\n}\n",
+        encoding="utf-8",
+    )
     (tmp_path / "Refunds.sln").write_text("\n", encoding="utf-8")
     for cmd, name in (
         ("dotnet test tests/Refunds.Tests", "Refunds.Tests.InheritedTest.Gone"),
         ("dotnet test tests/Refunds.Tests", "Refunds.Tests.PartialTest.Gone"),
         ("dotnet test tests/Refunds.Tests", "Refunds.Tests.RefundTest+Nested.Gone"),
         ("dotnet test tests/Refunds.Tests", "Refunds.Tests.Nested.Gone"),
+        ("dotnet test tests/Refunds.Tests", "Refund.approval needs a manager"),
         ("dotnet test", "Refunds.Tests.RefundTest.Gone"),
         ("dotnet test Refunds.sln", "Refunds.Tests.RefundTest.Gone"),
         ("dotnet test tests/Missing", "Refunds.Tests.RefundTest.Gone"),
@@ -961,3 +991,7 @@ def test_dotnet_name_check_skips_what_it_cannot_resolve(tmp_path):
             cmd,
             name,
         )
+    gone = _dotnet("dotnet test tests/Refunds.Tests", "Failed Refunds.Tests.RefundTest.Gone")
+    assert runners.dotnet_stale_names(gone, tmp_path) == [
+        'no test is named "Refunds.Tests.RefundTest.Gone"'
+    ]

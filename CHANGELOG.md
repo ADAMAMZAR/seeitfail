@@ -6,6 +6,7 @@ Versions are YEAR.MONTH.PATCH: see [Releasing](docs/05_infrastructure/runbooks/0
 
 - `seeitfail check` finds a dotnet test spec whose expected test is gone, from
   the `.cs` files of the project the command tests.
+
 ## 2026.12.5 (2026-12-20)
 
 - `seeitfail check` finds a python -m unittest spec whose expected test is

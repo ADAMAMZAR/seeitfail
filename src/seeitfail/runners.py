@@ -677,6 +677,9 @@ def dotnet_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     file-scoped.  A nested class, a class with a base class, and a ``partial``
     class that lacks the method are skipped, since the method may be declared
     where this check cannot see it, so the check never reports a test that exists.
+    For the same reason, in a project that gives its tests names of their own
+    (``DisplayName``, ``TestName``, ``SetName``), a name that matches no class
+    is skipped: it may be one of those.
     """
     if kind(mutation.cmd) != DOTNET:
         return []
@@ -691,18 +694,21 @@ def dotnet_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:
     folder = _dotnet_project(_cwd(mutation, root, found), found[_index(found, "test") + 1 :])
     if folder is None:
         return []
-    classes = [
-        item
+    sources = [
+        path.read_text(encoding="utf-8", errors="replace")
         for path in sorted(folder.rglob("*.cs"))
         if not {"bin", "obj"} & set(path.relative_to(folder).parts)
-        for item in _dotnet_classes(path.read_text(encoding="utf-8", errors="replace"))
     ]
+    classes = [item for source in sources for item in _dotnet_classes(source)]
+    named = any(_CS_OWN_NAME.search(source) for source in sources)
     problems = []
     for name in expected:
         if "+" in name or name.count(".") < 1:
             continue
         *namespace, cls, method = name.split(".")
         matches = [c for c in classes if c.name == cls and c.namespace == ".".join(namespace)]
+        if not matches and named:
+            continue
         if any(c.nested or c.inherits for c in matches):
             continue
         if any(method in c.tests for c in matches):
@@ -839,15 +845,23 @@ _CS_FILE_NAMESPACE = re.compile(r"^\s*namespace\s+(?P<name>[\w.]+)\s*;", re.M)
 _CS_BLOCK_NAMESPACE = re.compile(r"\bnamespace\s+(?P<name>[\w.]+)\s*\{")
 _CS_CLASS = re.compile(
     r"(?P<modifiers>(?:\b(?:public|internal|private|protected|static|sealed|abstract|partial)\s+)*)"
-    r"\bclass\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*(?::\s*(?P<bases>[^{]+?))?\s*(?:where\b[^{]*)?\{"
+    r"\bclass\s+(?P<name>\w+)\s*(?:<[^>{]*>)?\s*"
+    # A primary constructor's parameters, as in ``class RefundTest(Database db)``.
+    r"(?:\([^)]*\)\s*)?"
+    r"(?::\s*(?P<bases>[^{]+?))?\s*(?:where\b[^{]*)?\{"
 )
 _CS_INTERFACE = re.compile(r"I[A-Z]\w*(?:<.*>)?$")
 _CS_METHOD = re.compile(
-    r"(?P<attributes>(?:\[[^\]]*\]\s*)*)"
+    # An attribute may hold brackets or strings of its own: ``[InlineData(new[] { 1 })]``.
+    r'(?P<attributes>(?:\[(?:[^\[\]"]|"(?:\\.|[^"\\])*"|\[[^\[\]]*\])*\]\s*)*)'
     r"(?:\b(?:public|private|protected|internal|static|async|virtual|override|sealed)\s+)*"
     r"[\w<>\[\],.?]+\s+(?P<method>\w+)\s*(?:<[^>(]*>)?\s*\("
 )
 _CS_TEST_ATTRIBUTE = re.compile(r"\b(?:Fact|Theory|Test|TestCase|TestMethod)\b")
+# A name a project gives a test, which ``dotnet test`` prints in place of the method's.
+_CS_OWN_NAME = re.compile(
+    r"\b(?:DisplayName|TestName)\s*=|\.SetName\s*\(|\[\s*(?:Data)?TestMethod\s*\(\s*\""
+)
 
 
 def js_stale_names(mutation: Mutation, root: pathlib.Path) -> list[str]:

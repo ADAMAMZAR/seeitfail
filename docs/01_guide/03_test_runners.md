@@ -220,8 +220,9 @@ expect: Failed Refunds.Tests.RefundTest.NeedsApproval
   (the spec's folder, or the folder or `.csproj` the command names) and reports
   an expected test that no class of that name in that namespace declares with
   `[Fact]`, `[Theory]`, `[Test]`, `[TestCase]` or `[TestMethod]`. It checks
-  nothing for a solution, a nested class, a class with a base class, or a
-  `partial` class that lacks the method.
+  nothing for a solution, a nested class, a class with a base class, a
+  `partial` class that lacks the method, or, in a project that names its own
+  tests (`DisplayName`, `TestName`), a name that matches no class.
 
 ## swift test
 
