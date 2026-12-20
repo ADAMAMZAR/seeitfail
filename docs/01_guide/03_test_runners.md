@@ -9,7 +9,8 @@ seeitfail recognises the runner from the command, so `pytest`,
 `python -m pytest` and a path to `pytest.exe` are all pytest. Each example
 below shows a mutation's `cmd` and `expect` lines. An `expect` text must
 appear in the output exactly as written, so leave out anything that changes
-from run to run, such as a test's duration.
+from run to run, such as a test's duration: `seeitfail check` reports an
+`expect` that holds one.
 
 ## pytest
 

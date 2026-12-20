@@ -16,8 +16,10 @@ STALE a refund needs approval: the "old" text is not in billing/refunds.py
 `check` runs nothing and takes seconds. For each mutation it makes sure that:
 
 - the file exists, and the old text appears in it exactly once;
-- for pytest, flutter, dart and go: the tests named in `expect` still exist
-  (see [test runners](03_test_runners.md)).
+- for pytest, python -m unittest, Jest, Vitest, node --test, go test, cargo
+  test, RSpec, Gradle, Maven, flutter and dart: the tests named in `expect`
+  still exist (see [test runners](03_test_runners.md));
+- no `expect` text holds a test's duration, which changes from run to run.
 
 Run it after editing code that specs point at, and in CI on every push. Add
 `--verbose` to list every mutation, not only the stale ones.

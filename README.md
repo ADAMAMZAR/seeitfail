@@ -153,14 +153,16 @@ CAUGHT names the test that caught the break:
 - swift test
 - PHPUnit
 
-For pytest, Jest, Vitest, node --test, go test, cargo test, RSpec, Gradle, Maven, flutter test
-and dart test, `check` also makes sure the tests a spec expects still exist.
+For pytest, python -m unittest, Jest, Vitest, node --test, go test, cargo test, RSpec, Gradle,
+Maven, flutter test and dart test, `check` also makes sure the tests a spec expects still exist.
+For every runner it reports an `expect` that holds a test's duration, which only a run that
+takes exactly as long would match.
 
 ## Documentation
 
 The [docs](https://github.com/Marshal-GG/seeitfail/blob/main/docs/README.md) cover writing specs, each verdict, each test runner, running seeitfail in
 CI, and how it compares with mutation testing tools. The [examples](https://github.com/Marshal-GG/seeitfail/blob/main/examples/README.md) folder has a
-small working project for pytest, go test, cargo test, node --test and dart test.
+small working project for pytest, go test, cargo test, node --test, dart test and RSpec.
 
 ## Licence
 
