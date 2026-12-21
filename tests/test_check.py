@@ -940,3 +940,67 @@ def test_phpunit_name_check_skips_what_it_cannot_resolve(tmp_path):
         "python -m pytest tests/RefundTest.php",
     ):
         assert runners.phpunit_stale_names(_phpunit(cmd, gone), tmp_path) == [], cmd
+
+
+def test_check_finds_a_swift_test_name_that_is_gone(tmp_path):
+    root = guarded(tmp_path)
+    tests = root / "Tests" / "RefundTests"
+    tests.mkdir(parents=True)
+    (tests / "RefundTests.swift").write_text(
+        "import XCTest\n"
+        "final class RefundTests: XCTestCase {\n"
+        "    func testNeedsApproval() {}\n"
+        "}\n"
+        "class BaseTests: XCTestCase {\n"
+        "    func testShared() {}\n"
+        "}\n"
+        "class ChildTests: BaseTests {}\n",
+        encoding="utf-8",
+    )
+    (tests / "RefundTests+Where.swift").write_text(
+        "extension RefundTests where Self: AnyObject {\n    func testFromWhere() {}\n}\n",
+        encoding="utf-8",
+    )
+    (tests / "RefundTests+Extra.swift").write_text(
+        "extension RefundTests {\n    func testFromExtension() {}\n}\n",
+        encoding="utf-8",
+    )
+
+    def problems(*expects):
+        return check.problems(mutation(cmd="swift test", expect=expects), root)
+
+    assert problems("Test Case 'RefundTests.testNeedsApproval' failed") == []
+    assert problems("Test Case 'RefundTests.testFromExtension' failed") == []
+    assert problems("Test Case 'RefundTests.testFromWhere' failed") == []
+    assert problems("Test Case 'RefundTests.testRemoved' failed") == [
+        'no test is named "RefundTests.testRemoved"'
+    ]
+    assert problems("Test Case 'MissingTests.testAnything' failed") == [
+        'no test is named "MissingTests.testAnything"'
+    ]
+    assert problems("Test Case 'ChildTests.testShared' failed") == []
+    assert problems('✘ Test "needs approval" failed') == []
+
+
+def test_swift_names_follow_the_package_path(tmp_path):
+    root_tests = tmp_path / "Tests" / "RootTests"
+    root_tests.mkdir(parents=True)
+    (root_tests / "RootTests.swift").write_text(
+        "import XCTest\nfinal class RootTests: XCTestCase {}\n", encoding="utf-8"
+    )
+    core = tmp_path / "Packages" / "Core" / "Tests" / "CoreTests"
+    core.mkdir(parents=True)
+    (core / "CoreTests.swift").write_text(
+        "import XCTest\nfinal class CoreTests: XCTestCase {\n    func testCore() {}\n}\n",
+        encoding="utf-8",
+    )
+    for cmd in (
+        "swift test --package-path Packages/Core",
+        "swift test --package-path=Packages/Core",
+    ):
+        current = mutation(cmd=cmd, expect=("Test Case 'CoreTests.testCore' failed",))
+        assert runners.swift_stale_names(current, tmp_path) == [], cmd
+        gone = mutation(cmd=cmd, expect=("Test Case 'CoreTests.testGone' failed",))
+        assert runners.swift_stale_names(gone, tmp_path) == [
+            'no test is named "CoreTests.testGone"'
+        ], cmd
