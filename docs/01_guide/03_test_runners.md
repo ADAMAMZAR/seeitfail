@@ -235,6 +235,11 @@ expect: Test Case 'RefundTests.testNeedsApproval' failed
 - Swift Testing reports a failing test with `✘ Test <name> failed after <duration>.`
 - When the package cannot be compiled, SwiftPM reports
   `error: emit-module command failed with exit code 1`.
+- `seeitfail check` reads the Swift files in the package's `Tests` folder (in
+  the package `--package-path` names, when it is given) and reports an
+  expected `Test Case '<class>.<method>' failed` that no class or extension
+  of that class declares. It checks nothing for a class whose superclass is
+  not `XCTestCase`, which may inherit the method, or for Swift Testing.
 
 ## PHPUnit
 
@@ -248,6 +253,11 @@ expect: Tests\RefundTest::testNeedsApproval
 - For a data provider, the failure line includes the data set number or name,
   such as `with data set #0` or `@large amount with data (100, 200)`.
 - seeitfail recognises both `phpunit` and `vendor/bin/phpunit` commands.
+- `seeitfail check` reads the test files the command names and reports an
+  expected method that none of them declares as a test: a `test...` method, or
+  one marked `#[Test]` or `@test`. It checks nothing for a folder, a
+  `--filter`, a file it cannot find, or a class that extends another test
+  class or uses a trait, which may supply the method.
 - A syntax error (`ParseError:`) or a fatal error (`Fatal error:`) is
   reported as a compile error, not a failing test.
 - PHPUnit can also write JUnit XML reports with `--log-junit report.xml`.
